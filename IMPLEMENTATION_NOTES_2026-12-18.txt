@@ -1,11 +1,12 @@
-Bloom for you - ribbon 67% adjustment
+Bloom for you - ribbon position and flower quantity controls fix
 
-Base: Bloom_for_you_wrapping_complete_delta_2026-12-18.zip
+Base: Bloom_for_you_ribbon_67pct_adjustment_2026-12-18.zip (the current 67% ribbon build)
 Changed files: app.js, style.css
 
-- Complete bouquet canvas ribbon: 360 x 329 px at (320, 760), approximately 67% of the previous 540 x 493 px.
-- Wrapping-page preview card: 70% width, centered.
-- Wrapping-page ribbon: 36% width x 27.4% height at left 32%, top 63.3%, matching the canvas proportion.
-- No flower layout, ordering, title/message, or save/share logic intentionally changed.
+- Kept ribbon size at 67% (360 x 329 px).
+- Moved completed bouquet ribbon upward by 25 canvas pixels: y=760 -> y=735.
+- Moved wrapping preview ribbon upward proportionally: top=63.3% -> 61.2%.
+- Added scoped compact horizontal +/- controls (36px circular buttons) for flower cards; global button padding no longer inflates them.
+- No flower layout, order, wrapper colors, title/message, or save/share behavior intentionally changed.
 
-Visual positioning still requires confirmation on the user's iPhone.
+Please verify appearance on iPhone after upload.

@@ -86,7 +86,7 @@
 .wrap-preview-card .wrapping-preview{aspect-ratio:1000/1200;max-height:none;background:#fffdfa;border:1px solid var(--line)}
 .wrapping-preview .wrap-back{z-index:1}
 .wrapping-preview .wrap-front{z-index:2}
-.wrapping-preview .wrap-ribbon{z-index:3;inset:auto;left:32%;top:63.3%;width:36%;height:27.4%;object-fit:fill}
+.wrapping-preview .wrap-ribbon{z-index:3;inset:auto;left:32%;top:61.2%;width:36%;height:27.4%;object-fit:fill}
 .wrap-select-group{min-width:0}
 .design-select-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .design-select{min-width:0;min-height:62px;padding:8px 4px;border:1px solid var(--line);border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
@@ -116,3 +116,9 @@
   .color-swatch{width:calc((100% - 30px)/7);min-width:39px}
   .color-swatch:before{width:27px;height:27px}
 }
+
+/* Flower quantity controls: compact horizontal +/- buttons, isolated from global button styles. */
+.flower-quantity{display:flex;align-items:center;justify-content:center;gap:9px;margin:8px 0 7px;width:100%;}
+.flower-quantity .quantity-btn{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;min-width:36px;height:36px;min-height:36px;padding:0;margin:0;border:1px solid var(--line);border-radius:50%;background:#f1efed;color:#6d8eae;font:400 20px/1 'DM Sans',sans-serif;}
+.flower-quantity .quantity-btn:disabled{opacity:.45;cursor:default;}
+.flower-quantity .quantity-count{min-width:34px;text-align:center;font-size:14px;line-height:1.2;color:var(--ink);font-family:'DM Sans',sans-serif;}
