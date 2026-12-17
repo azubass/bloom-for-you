@@ -7,10 +7,22 @@ let drawToken = 0;
 let selectedTitle = '';
 let currentPage = 1;
 let selectedGroup = '';
-let selectedSubcategory = 'birthday';
+let selectedSubcategory = '';
 let selectedWrapping = 'natural-pink';
 let currentDataUrl = '';
 let drawReady = false;
+
+// Event taxonomy follows the approved scene master PDF.
+const EVENT_SUBCATEGORIES = {
+  birthday: Array.from({length:12}, (_, i) => ({id:String(i), label:`${i+1}月`, description:`${i+1}月の誕生月の花`, icon:'🌷', enabled:true})),
+  celebration: [
+    ['結婚・出産祝い','💍'], ['入園・入学・卒業','🎓'], ['就職・昇進','💼'], ['長寿祝い','🎊'], ['開店・開業・周年祝い','🏬']
+  ],
+  seasonal: [['母の日','🌷'],['父の日','🌻'],['敬老の日','🍁'],['いい夫婦の日','❤️'],['クリスマス','🎄'],['お正月','🎍']],
+  thanks: [['日頃の感謝','💐'],['お礼・お返し','🎁'],['送別・歓迎','👋']],
+  cheer: [['試験・仕事の応援','📣'],['発表会・公演','🎭'],['快気祝い','🍀']]
+};
+const EVENT_GROUP_LABELS = {birthday:'誕生日', celebration:'お祝い', seasonal:'季節のイベント', thanks:'感謝・お礼', cheer:'応援・気遣い'};
 
 for (let i = 0; i < 12; i++) {
   const option = document.createElement('option');
@@ -40,6 +52,44 @@ function loadImage(filename) {
     img.src = list[index];
   });
 }
+function renderSubcategories() {
+  const container = $('eventSubcategories');
+  const heading = $('subCategoryHeading');
+  const items = EVENT_SUBCATEGORIES[selectedGroup] || [];
+  heading.textContent = `${EVENT_GROUP_LABELS[selectedGroup] || 'イベント'}を選ぶ`;
+  $('page2Next').disabled = true;
+  if (!items.length) {
+    container.innerHTML = '<p class="empty">先にイベントの大分類を選んでね。</p>';
+    return;
+  }
+  container.innerHTML = '';
+  items.forEach(item => {
+    const isBirthday = selectedGroup === 'birthday';
+    const id = isBirthday ? item.id : item[0];
+    const label = isBirthday ? item.label : item[0];
+    const icon = isBirthday ? item.icon : item[1];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'choice-card' + (isBirthday && selectedSubcategory === id ? ' selected' : '') + (!isBirthday ? ' disabled' : '');
+    button.disabled = !isBirthday;
+    const iconEl = document.createElement('span'); iconEl.className = 'choice-icon'; iconEl.textContent = icon;
+    const title = document.createElement('strong'); title.textContent = label;
+    const desc = document.createElement('small'); desc.textContent = isBirthday ? item.description : `${label}の花束（準備中）`;
+    button.append(iconEl, title, desc);
+    if (!isBirthday) { const badge = document.createElement('em'); badge.textContent = '準備中'; button.append(badge); }
+    if (isBirthday) button.addEventListener('click', () => {
+      selectedSubcategory = id;
+      month.value = id;
+      $('selectedBirthMonth').textContent = `選択した誕生月：${Number(id)+1}月`;
+      [...container.querySelectorAll('[data-birthday-month]')].forEach(b => b.classList.toggle('selected', b.dataset.birthdayMonth === id));
+      $('page2Next').disabled = false;
+      renderGrid(); updateFlowerState();
+    });
+    if (isBirthday) button.dataset.birthdayMonth = id;
+    container.append(button);
+  });
+}
+
 function renderGrid() {
   if (month.value === '') { grid.innerHTML = '<p class="empty">まずは誕生月を選んでね。</p>'; return; }
   const m = Number(month.value);
@@ -124,7 +174,7 @@ function setPage(page) {
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function resetAll() {
-  selected.clear(); month.value=''; selectedTitle=''; selectedGroup=''; selectedSubcategory='birthday'; selectedWrapping='natural-pink'; $('message').value='';
+  selected.clear(); month.value=''; selectedTitle=''; selectedGroup=''; selectedSubcategory=''; selectedWrapping='natural-pink'; $('message').value=''; $('selectedBirthMonth').textContent='選択した誕生月：未選択';
   document.querySelectorAll('[data-group]').forEach(b=>b.classList.remove('selected'));
   document.querySelectorAll('[data-title]').forEach(b=>b.classList.toggle('selected',b.dataset.title===''));
   document.querySelectorAll('[data-wrapping]').forEach(b=>b.classList.toggle('selected',b.dataset.wrapping===selectedWrapping));
@@ -134,16 +184,19 @@ function resetAll() {
 document.querySelectorAll('[data-group]').forEach(button => button.addEventListener('click', () => {
   if (button.disabled) return;
   selectedGroup = button.dataset.group;
+  selectedSubcategory = '';
   document.querySelectorAll('[data-group]').forEach(b=>b.classList.toggle('selected',b===button));
+  month.value = '';
+  $('selectedBirthMonth').textContent='選択した誕生月：未選択';
   $('page1Next').disabled=false;
+  renderSubcategories();
+  renderGrid(); updateFlowerState();
 }));
 $('page1Next').addEventListener('click',()=>{ if(selectedGroup) setPage(2); });
-document.querySelectorAll('[data-subcategory]').forEach(button=>button.addEventListener('click',()=>{
-  selectedSubcategory=button.dataset.subcategory;
-  document.querySelectorAll('[data-subcategory]').forEach(b=>b.classList.toggle('selected',b===button));
-}));
-$('page2Next').addEventListener('click',()=>{ if(selectedSubcategory==='birthday') setPage(3); });
-month.addEventListener('change',()=>{ renderGrid(); updateFlowerState(); });
+$('page2Next').addEventListener('click',()=>{
+  if(selectedGroup === 'birthday' && selectedSubcategory !== '') setPage(3);
+});
+month.addEventListener('change',()=>{ if(month.value !== '') { selectedSubcategory=month.value; $('selectedBirthMonth').textContent=`選択した誕生月：${Number(month.value)+1}月`; } renderGrid(); updateFlowerState(); });
 $('page3Next').addEventListener('click',()=>{ if(selected.size) setPage(4); });
 document.querySelectorAll('[data-wrapping]').forEach(button=>button.addEventListener('click',()=>{
   selectedWrapping=button.dataset.wrapping;
@@ -181,5 +234,5 @@ function shareBouquet() {
 $('saveBtn').addEventListener('click',()=>shareBouquet());
 $('shareBtn').addEventListener('click',()=>shareBouquet());
 
-renderGrid(); updateFlowerState(); updateTitleSelection(); drawBouquet();
+$('page1Next').disabled=true; $('page2Next').disabled=true; renderSubcategories(); renderGrid(); updateFlowerState(); updateTitleSelection(); drawBouquet();
 })();
