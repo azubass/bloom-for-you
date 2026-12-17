@@ -11,6 +11,8 @@ let selectedSubcategory = '';
 let selectedWrapping = 'natural-pink';
 let currentDataUrl = '';
 let drawReady = false;
+let orderDrag = null;
+let orderDragTimer = null;
 
 // Event taxonomy follows the approved scene master PDF.
 const EVENT_SUBCATEGORIES = {
@@ -117,6 +119,78 @@ function updateFlowerState() {
   $('selectedCount').textContent = `${selected.size} / 5 種類選択中`;
   $('page3Next').disabled = selected.size === 0;
   renderGrid();
+  renderFlowerOrder();
+}
+function renderFlowerOrder() {
+  const container = $('flowerOrderList');
+  if (!container) return;
+  container.innerHTML = '';
+  const flowers = [...selected.values()];
+  if (!flowers.length) {
+    container.innerHTML = '<span class="order-empty">選んだ花がここに表示されるよ。</span>';
+    return;
+  }
+  flowers.forEach((flower, index) => {
+    const item = document.createElement('div');
+    item.className = 'order-item';
+    item.dataset.flowerId = flower.id;
+    item.setAttribute('role', 'listitem');
+    item.setAttribute('aria-label', `${index + 1}番目：${flower.name}`);
+    const img = document.createElement('img');
+    img.src = candidates(flowerImageName(flower))[0];
+    img.alt = '';
+    const number = document.createElement('span'); number.className = 'order-number'; number.textContent = String(index + 1);
+    const name = document.createElement('span'); name.className = 'order-name'; name.textContent = flower.name;
+    item.append(img, number, name);
+    container.append(item);
+  });
+}
+function moveFlower(fromId, toId) {
+  if (!fromId || !toId || fromId === toId) return;
+  const entries = [...selected.entries()];
+  const from = entries.findIndex(([id]) => id === fromId);
+  const to = entries.findIndex(([id]) => id === toId);
+  if (from < 0 || to < 0) return;
+  const [entry] = entries.splice(from, 1);
+  entries.splice(to, 0, entry);
+  selected.clear(); entries.forEach(([id, flower]) => selected.set(id, flower));
+  renderFlowerOrder();
+  drawBouquet();
+}
+function setupFlowerOrderDrag() {
+  const container = $('flowerOrderList');
+  if (!container) return;
+  container.addEventListener('pointerdown', event => {
+    const item = event.target.closest('.order-item');
+    if (!item) return;
+    const pointerId = event.pointerId;
+    orderDragTimer = setTimeout(() => {
+      orderDrag = { id: item.dataset.flowerId, pointerId, targetId: null };
+      item.classList.add('dragging');
+      if (navigator.vibrate) navigator.vibrate(25);
+    }, 220);
+  });
+  container.addEventListener('pointermove', event => {
+    if (!orderDrag || orderDrag.pointerId !== event.pointerId) return;
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.order-item');
+    container.querySelectorAll('.drop-target').forEach(el => el.classList.remove('drop-target'));
+    if (target && target.dataset.flowerId !== orderDrag.id) {
+      orderDrag.targetId = target.dataset.flowerId;
+      target.classList.add('drop-target');
+    } else if (!target) {
+      orderDrag.targetId = null;
+    }
+  });
+  const finish = event => {
+    clearTimeout(orderDragTimer); orderDragTimer = null;
+    const drag = orderDrag;
+    container.querySelectorAll('.dragging,.drop-target').forEach(el => el.classList.remove('dragging','drop-target'));
+    orderDrag = null;
+    if (drag && drag.targetId) moveFlower(drag.id, drag.targetId);
+  };
+  container.addEventListener('pointerup', finish);
+  container.addEventListener('pointercancel', finish);
+  container.addEventListener('contextmenu', event => { if (event.target.closest('.order-item')) event.preventDefault(); });
 }
 function drawImageContain(image, x, y, w, h) {
   if (!image) return;
@@ -137,11 +211,14 @@ async function drawBouquet() {
   const front = await loadImage('bouquet_front_ribbon.png'); if (token !== drawToken) return;
   drawImageContain(back, 80, 70, 840, 1060);
   const flowers = [...selected.values()];
-  const positions = flowers.length === 1 ? [[500,530,430,470]] :
-    flowers.length === 2 ? [[375,500,360,410],[625,500,360,410]] :
-    flowers.length === 3 ? [[310,500,330,390],[500,430,360,420],[690,500,330,390]] :
-    flowers.length === 4 ? [[315,485,310,370],[475,410,310,390],[655,485,310,370],[500,610,310,360]] :
-    [[270,500,300,360],[420,410,300,390],[580,410,300,390],[730,500,300,360],[500,620,300,360]];
+  // Order: first is the center flower; then fill the left side before the right.
+  const positions = [
+    [500,420,410,500],
+    [335,465,365,455],
+    [665,465,365,455],
+    [205,515,325,420],
+    [795,515,325,420]
+  ];
   const loaded = await Promise.all(flowers.map(f => loadImage(flowerImageName(f)))); if (token !== drawToken) return;
   positions.slice(0, flowers.length).forEach((p,i) => { const [x,y,w,h]=p; drawImageContain(loaded[i],x-w/2,y-h/2,w,h); });
   drawImageContain(front, 80, 70, 840, 1060);
@@ -234,5 +311,5 @@ function shareBouquet() {
 $('saveBtn').addEventListener('click',()=>shareBouquet());
 $('shareBtn').addEventListener('click',()=>shareBouquet());
 
-$('page1Next').disabled=true; $('page2Next').disabled=true; renderSubcategories(); renderGrid(); updateFlowerState(); updateTitleSelection(); drawBouquet();
+$('page1Next').disabled=true; $('page2Next').disabled=true; setupFlowerOrderDrag(); renderSubcategories(); renderGrid(); updateFlowerState(); updateTitleSelection(); drawBouquet();
 })();

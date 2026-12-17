@@ -99,6 +99,11 @@
     <div class="panel preview-panel">
       <div class="step-heading"><span>06</span><div><h2>花束のできあがり</h2><p>心を込めた花束が完成したよ。</p></div></div>
       <div class="preview-wrap"><canvas id="bouquetCanvas" width="1000" height="1200" aria-label="完成した花束のプレビュー"></canvas></div>
+      <section class="flower-order" aria-labelledby="flowerOrderHeading">
+        <h3 id="flowerOrderHeading">花の配置を調整</h3>
+        <p>花を長押しして、好きな順番に並べ替えてね。</p>
+        <div id="flowerOrderList" class="flower-order-list" aria-label="花の並び順"></div>
+      </section>
       <div class="actions"><button id="saveBtn" class="primary" disabled>PNG画像を保存</button><button id="shareBtn" class="secondary" disabled>花束を共有</button></div>
       <p id="feedback" class="feedback" aria-live="polite">花束を準備しています。</p>
     </div>

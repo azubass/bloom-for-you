@@ -62,3 +62,18 @@
 .choice-card.month-choice em {
   display: none;
 }
+
+
+/* Reorder selected flowers on the completed bouquet screen. */
+.flower-order{width:min(100%,480px);margin:18px auto 0;text-align:left;padding:16px 14px;border:1px solid var(--line);border-radius:13px;background:#fffdfa}
+.flower-order h3{font-size:14px;font-weight:500;margin:0 0 5px}
+.flower-order p{font-size:11px;color:var(--muted);margin:0 0 12px}
+.flower-order-list{display:flex;gap:9px;overflow-x:auto;padding:3px 2px 8px;min-height:112px;align-items:stretch;overscroll-behavior-x:contain}
+.order-item{position:relative;flex:0 0 82px;min-width:82px;height:104px;border:1px solid var(--line);border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;transition:transform .15s,border-color .15s,opacity .15s}
+.order-item img{width:66px;height:67px;object-fit:contain;pointer-events:none}
+.order-number{position:absolute;top:5px;left:6px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:var(--rose);color:#fff;font:11px 'DM Sans',sans-serif}
+.order-name{font-size:10px;color:var(--muted);max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order-item.dragging{border:2px solid var(--rose);opacity:.72;transform:scale(.96);cursor:grabbing}
+.order-empty{font-size:11px;color:var(--muted);align-self:center}
+
+.order-item.drop-target{border:2px dashed var(--rose);background:#fcf5f3}
