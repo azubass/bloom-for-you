@@ -166,11 +166,16 @@ function renderFlowerOrder() {
     item.setAttribute('role', 'listitem');
     item.setAttribute('aria-label', `${index + 1}番目：${flower.name}`);
     const img = document.createElement('img');
-    img.src = candidates(flowerImageName(flower))[0];
+    const imageCandidates = candidates(flowerImageName(flower));
+    let candidateIndex = 0;
+    img.onerror = () => {
+      candidateIndex += 1;
+      if (candidateIndex < imageCandidates.length) img.src = imageCandidates[candidateIndex];
+    };
+    img.src = imageCandidates[candidateIndex];
     img.alt = '';
     const number = document.createElement('span'); number.className = 'order-number'; number.textContent = String(index + 1);
-    const name = document.createElement('span'); name.className = 'order-name'; name.textContent = flower.name;
-    item.append(img, number, name);
+    item.append(img, number);
     container.append(item);
   });
 }
@@ -274,7 +279,9 @@ function baseFlowerSlots(count) {
     4: [[500,475],[335,390],[665,390],[500,285]],
     5: [[500,485],[315,430],[685,430],[390,305],[610,305]],
     6: [[500,500],[350,430],[650,430],[280,300],[500,300],[720,300]],
-    7: [[500,505],[315,445],[685,445],[400,340],[600,340],[280,245],[720,245]],
+    // 7 flowers: back row 4, middle row 2, foreground row 1.
+    // Index 0 is drawn last (front); indices 1-2 are middle; indices 3-6 are back.
+    7: [[500,520],[390,405],[610,405],[250,275],[415,275],[585,275],[750,275]],
     8: [[500,510],[300,455],[700,455],[390,355],[610,355],[245,260],[500,260],[755,260]]
   };
   return (layouts[count] || layouts[1]).map(([x,y]) => ({ x, y }));
