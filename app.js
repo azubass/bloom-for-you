@@ -32,6 +32,20 @@ function flowerImageName(f) {
   if (slug) return `${f.id}_${slug}.png`;
   return f.file;
 }
+function loadImage(filename) {
+  return new Promise(resolve => {
+    const list = candidates(filename);
+    let index = 0;
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => {
+      index += 1;
+      if (index < list.length) img.src = list[index];
+      else resolve(null);
+    };
+    img.src = list[index];
+  });
+}
 function renderGrid() {
   if (month.value === '') {
     grid.innerHTML = '<p class="empty">まずは誕生月を選んでね。</p>';
