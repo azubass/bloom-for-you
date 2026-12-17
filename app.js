@@ -449,9 +449,7 @@ async function drawBouquet() {
     drawImageContain(image, x - 170, y - 210, 340, 420);
   }
   if (front) drawImageContain(front, 80, 70, 840, 1060);
-  // Place the ribbon at the wrapper's gathered neck instead of stretching it
-  // over the entire bouquet. Keep the same relative geometry in the CSS preview.
-  if (ribbon) ctx.drawImage(ribbon, 230, 740, 540, 493);
+  if (ribbon) ctx.drawImage(ribbon, 320, 760, 360, 329); // 67% size; centered over the wrapper neck
   if (selectedTitle) { const titleImage = await loadImage(selectedTitle); if (token !== drawToken) return; if (titleImage) drawImageContain(titleImage,180,930,640,105); }
   ctx.fillStyle='#786e63'; ctx.textAlign='center'; ctx.font='22px serif';
   const message=$('message').value.trim(); if(message) wrapText(message,32).slice(0,2).forEach((line,i)=>ctx.fillText(line,500,1120+i*30));

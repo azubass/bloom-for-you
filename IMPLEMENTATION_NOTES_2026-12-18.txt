@@ -1,10 +1,11 @@
-Bloom for you — 修正差分
+Bloom for you - ribbon 67% adjustment
 
-変更ファイル:
-- app.js: 完成プレビューのリボンを縮小し、包装紙の首元へ移動。
-- style.css: ラッピングページのプレビュー全体を従来の約70%に縮小し、CSSプレビューでも同じリボン比率・位置に調整。
+Base: Bloom_for_you_wrapping_complete_delta_2026-12-18.zip
+Changed files: app.js, style.css
 
-GitHubリポジトリのトップ階層に app.js と style.css を上書きアップロードしてください。
-花画像・包装紙画像・リボン画像・index.html は今回変更していません。
+- Complete bouquet canvas ribbon: 360 x 329 px at (320, 760), approximately 67% of the previous 540 x 493 px.
+- Wrapping-page preview card: 70% width, centered.
+- Wrapping-page ribbon: 36% width x 27.4% height at left 32%, top 63.3%, matching the canvas proportion.
+- No flower layout, ordering, title/message, or save/share logic intentionally changed.
 
-注意: ブラウザ/iPhone実機での最終見た目確認は未実施です。
+Visual positioning still requires confirmation on the user's iPhone.
