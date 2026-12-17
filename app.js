@@ -210,7 +210,10 @@ function updateFlowerOrderScrollbar() {
   if (!container || !orderScrollbarTrack || !orderScrollbarThumb) return;
   const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
   const trackWidth = orderScrollbarTrack.clientWidth;
-  if (maxScroll <= 1 || trackWidth <= 0) {
+  // The bouquet-order section starts hidden on other pages. Do not hide the
+  // custom bar just because its width is temporarily zero before page 6 opens.
+  if (trackWidth <= 0) return;
+  if (maxScroll <= 1) {
     orderScrollbarTrack.hidden = true;
     return;
   }
@@ -249,6 +252,11 @@ function setupFlowerOrderDrag() {
     container.insertAdjacentElement('afterend', orderScrollbarTrack);
     container.addEventListener('scroll', updateFlowerOrderScrollbar, { passive: true });
     window.addEventListener('resize', updateFlowerOrderScrollbar);
+    if ('ResizeObserver' in window) {
+      const orderResizeObserver = new ResizeObserver(() => updateFlowerOrderScrollbar());
+      orderResizeObserver.observe(container);
+      orderResizeObserver.observe(orderScrollbarTrack);
+    }
     let pointerStartX = 0;
     let scrollStart = 0;
     let draggingThumb = false;
@@ -542,7 +550,12 @@ function setPage(page) {
     const completed = (page > 2 && key === 'event') || (page > 3 && key === 'flower') || (page > 4 && key === 'wrapping') || (page > 5 && key === 'message');
     step.classList.toggle('completed', completed);
   });
-  if (page === 6) { drawBouquet(); $('feedback').textContent='花束が完成したよ。PNG保存や共有ができるよ。'; }
+  if (page === 6) {
+    drawBouquet();
+    $('feedback').textContent='花束が完成したよ。PNG保存や共有ができるよ。';
+    // Recalculate after the hidden page becomes visible and layout dimensions settle.
+    requestAnimationFrame(() => requestAnimationFrame(updateFlowerOrderScrollbar));
+  }
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function resetAll() {

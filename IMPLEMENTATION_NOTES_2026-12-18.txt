@@ -1,10 +1,18 @@
-Bloom for you - flower order horizontal scrollbar
+Bloom for you - scrollbar visibility correction
 
-Base: Bloom_for_you_ribbon_and_flower_controls_fix_2026-12-18.zip
-Changed files: app.js, style.css
+Files to upload (overwrite at repository root):
+- app.js
+- style.css
 
-- Added a persistent custom horizontal scrollbar directly below the flower-order preview list.
-- The thumb reflects the current horizontal scroll position and updates during touch scrolling.
-- Users can drag the thumb or tap the track to move through the flower list.
-- The scrollbar is hidden automatically when all flower items fit without horizontal overflow.
-- Preserved flower cards, item sizes, drag-to-reorder behavior, ribbon size/position, and compact +/- controls.
+Cause addressed:
+The flower-order section is hidden until the completion page is opened. The scrollbar initializer measured its track while its parent section was hidden (width 0), then marked the scrollbar hidden. The previous code did not reliably recalculate when the completion page became visible.
+
+Fix:
+- Do not hide the custom scrollbar when its track temporarily measures 0px while the page is hidden.
+- Recalculate after page 6 becomes visible, on the next two animation frames.
+- Observe the order list and scrollbar track with ResizeObserver so layout changes recalculate the thumb.
+
+Unchanged:
+- Ribbon size and position.
+- Flower quantity +/- controls.
+- Flower cards, ordering and drag behavior.
