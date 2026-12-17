@@ -156,48 +156,60 @@ month.addEventListener('change', () => { selected.clear(); renderGrid(); update(
 
 $('message').addEventListener('input', drawBouquet);
 document.querySelectorAll('[data-title]').forEach(btn => btn.addEventListener('click', () => { selectedTitle = btn.dataset.title; document.querySelectorAll('[data-title]').forEach(b => b.classList.toggle('selected', b===btn)); drawBouquet(); }));
-$('saveBtn').addEventListener('click', async () => {
+$('saveBtn').addEventListener('click', () => {
   const button = $('saveBtn');
   const feedback = $('feedback');
   if (!selected.size) return;
-  button.disabled = true;
   const originalLabel = button.textContent;
+  button.disabled = true;
   button.textContent = '画像を準備中…';
-  feedback.textContent = 'PNG画像を準備しています。少し待ってね。';
+  feedback.textContent = 'PNG画像を準備しています。';
   try {
-    const blob = await new Promise((resolve, reject) => {
-      canvas.toBlob(result => result ? resolve(result) : reject(new Error('PNGの作成に失敗しました。')), 'image/png');
-    });
-    const file = new File([blob], 'bloom-for-you-birthday-bouquet.png', { type: 'image/png' });
-    // iPhone/iPad Safari: open the native share sheet so the user can choose「画像を保存」.
+    // Keep all image preparation synchronous so iOS Safari's user-activation
+    // permission is still valid when navigator.share() is called.
+    const dataUrl = canvas.toDataURL('image/png');
+    const base64 = dataUrl.split(',')[1];
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const file = new File([bytes], 'bloom-for-you-birthday-bouquet.png', { type: 'image/png' });
+
     if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Bloom for you' });
-      feedback.textContent = '共有メニューから「画像を保存」を選んでね。';
-    } else {
-      // Other browsers: use a normal file download, with an open-in-new-tab fallback.
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = file.name;
-      link.style.display = 'none';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      feedback.textContent = 'PNG画像をダウンロードしました。保存先を確認してね。';
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      // IMPORTANT: invoke share before any await / asynchronous operation.
+      const sharePromise = navigator.share({ files: [file], title: 'Bloom for you' });
+      sharePromise.then(() => {
+        feedback.textContent = '共有メニューから「画像を保存」を選んでね。';
+      }).catch(error => {
+        if (error && error.name === 'AbortError') {
+          feedback.textContent = '共有をキャンセルしたよ。もう一度試せるよ。';
+        } else {
+          console.error(error);
+          openImageFallback(dataUrl, feedback);
+        }
+      }).finally(() => {
+        button.textContent = originalLabel;
+        button.disabled = selected.size === 0;
+      });
+      return;
     }
+    openImageFallback(dataUrl, feedback);
   } catch (error) {
-    if (error && error.name === 'AbortError') {
-      feedback.textContent = '保存をキャンセルしたよ。もう一度「PNG画像を保存」から試せるよ。';
-    } else {
-      console.error(error);
-      feedback.textContent = '画像を作成できませんでした。ページを再読み込みして、もう一度試してね。';
-    }
-  } finally {
-    button.textContent = originalLabel;
-    button.disabled = selected.size === 0;
+    console.error(error);
+    feedback.textContent = '画像を作成できませんでした。ページを再読み込みして、もう一度試してね。';
   }
+  button.textContent = originalLabel;
+  button.disabled = selected.size === 0;
 });
+function openImageFallback(dataUrl, feedback) {
+  // iOS Safari fallback: display the PNG in a new tab; long-press it and
+  // choose「写真に保存」or「画像を保存」.
+  const link = document.createElement('a');
+  link.href = dataUrl;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.click();
+  feedback.textContent = '画像を別画面で開いたよ。画像を長押しして「写真に保存」を選んでね。';
+}
 $('resetBtn').addEventListener('click', () => {
   selected.clear(); month.value = ''; selectedTitle = ''; document.querySelectorAll('[data-title]').forEach(b => b.classList.remove('selected')); $('message').value = '';
   renderGrid(); update();
