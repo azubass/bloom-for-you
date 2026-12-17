@@ -228,6 +228,110 @@ function drawImageContain(image, x, y, w, h) {
   ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 }
 function wrapText(text, max) { const lines = []; while (text.length) { lines.push(text.slice(0, max)); text = text.slice(max); } return lines; }
+// Return the visible (non-transparent) bounds of a flower image in its fixed render box.
+// This lets the layout account for each flower's actual silhouette without scaling it down.
+function getFlowerBounds(image, centerX, centerY) {
+  const boxW = 340, boxH = 420;
+  const scale = Math.min(boxW / image.width, boxH / image.height);
+  const drawW = image.width * scale, drawH = image.height * scale;
+  const drawX = centerX - drawW / 2, drawY = centerY - drawH / 2;
+  let left = 0, top = 0, right = image.width, bottom = image.height;
+  try {
+    const probe = document.createElement('canvas');
+    probe.width = image.width; probe.height = image.height;
+    const probeCtx = probe.getContext('2d', { willReadFrequently: true });
+    probeCtx.drawImage(image, 0, 0);
+    const pixels = probeCtx.getImageData(0, 0, probe.width, probe.height).data;
+    left = probe.width; top = probe.height; right = 0; bottom = 0;
+    // Sample alpha at a small interval for speed; preserve a one-pixel safety margin.
+    const step = Math.max(1, Math.floor(Math.max(probe.width, probe.height) / 180));
+    for (let y = 0; y < probe.height; y += step) {
+      for (let x = 0; x < probe.width; x += step) {
+        if (pixels[(y * probe.width + x) * 4 + 3] > 12) {
+          if (x < left) left = x; if (x > right) right = x;
+          if (y < top) top = y; if (y > bottom) bottom = y;
+        }
+      }
+    }
+    if (right <= left || bottom <= top) { left = 0; top = 0; right = probe.width; bottom = probe.height; }
+  } catch (_) {
+    // If a browser blocks pixel inspection, use the full image rectangle as a safe fallback.
+  }
+  const sx = drawW / image.width, sy = drawH / image.height;
+  return {
+    left: drawX + left * sx, right: drawX + (right + 1) * sx,
+    top: drawY + top * sy, bottom: drawY + (bottom + 1) * sy
+  };
+}
+
+function baseFlowerSlots(count) {
+  // Slot order is deliberately independent of the left-to-right order.
+  // The first selected instance remains the foreground flower when rendered.
+  const layouts = {
+    1: [[500,455]],
+    2: [[410,455],[590,455]],
+    3: [[500,465],[315,405],[685,405]],
+    4: [[500,475],[335,390],[665,390],[500,285]],
+    5: [[500,485],[315,430],[685,430],[390,305],[610,305]],
+    6: [[500,500],[350,430],[650,430],[280,300],[500,300],[720,300]],
+    7: [[500,505],[315,445],[685,445],[400,340],[600,340],[280,245],[720,245]],
+    8: [[500,510],[300,455],[700,455],[390,355],[610,355],[245,260],[500,260],[755,260]]
+  };
+  return (layouts[count] || layouts[1]).map(([x,y]) => ({ x, y }));
+}
+
+function adjustFlowerPositions(images) {
+  const slots = baseFlowerSlots(images.length);
+  const bounds = images.map((img, i) => getFlowerBounds(img, slots[i].x, slots[i].y));
+  const movedX = images.map(() => 0);
+  const movedY = images.map(() => 0);
+  const gap = 20;
+  // Use the real transparent silhouette bounds to make small, balanced corrections.
+  // Overlap is allowed when necessary: the goal is a natural bouquet, not isolated stickers.
+  for (let pass = 0; pass < 10; pass++) {
+    let changed = false;
+    for (let i = 0; i < bounds.length; i++) {
+      for (let j = i + 1; j < bounds.length; j++) {
+        const a = bounds[i], b = bounds[j];
+        const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (overlapX <= 0 || overlapY <= 0) continue;
+        const direction = slots[j].x >= slots[i].x ? 1 : -1;
+        const step = Math.min(8, Math.max(2, overlapX * 0.035));
+        const canMoveA = movedX[i] < 42 && a.left - direction * step >= 88 && a.right - direction * step <= 912;
+        const canMoveB = movedX[j] < 42 && b.left + direction * step >= 88 && b.right + direction * step <= 912;
+        if (canMoveA && canMoveB) {
+          slots[i].x -= direction * step; slots[j].x += direction * step;
+          a.left -= direction * step; a.right -= direction * step;
+          b.left += direction * step; b.right += direction * step;
+          movedX[i] += step; movedX[j] += step; changed = true;
+        } else if (canMoveB) {
+          slots[j].x += direction * step;
+          b.left += direction * step; b.right += direction * step;
+          movedX[j] += step; changed = true;
+        } else if (canMoveA) {
+          slots[i].x -= direction * step;
+          a.left -= direction * step; a.right -= direction * step;
+          movedX[i] += step; changed = true;
+        } else if (movedY[j] < 42) {
+          const lift = Math.min(7, Math.max(2, overlapY * 0.025));
+          slots[j].y -= lift; b.top -= lift; b.bottom -= lift;
+          movedY[j] += lift; changed = true;
+        }
+      }
+    }
+    if (!changed) break;
+  }
+  // Keep every visible flower pixel within the wrapping's left/right bounds.
+  bounds.forEach((b, i) => {
+    let shift = 0;
+    if (b.left < 88) shift = 88 - b.left;
+    if (b.right + shift > 912) shift += 912 - (b.right + shift);
+    if (shift) slots[i].x += shift;
+  });
+  return slots;
+}
+
 async function drawBouquet() {
   const token = ++drawToken;
   drawReady = false;
@@ -235,34 +339,29 @@ async function drawBouquet() {
   ctx.clearRect(0, 0, 1000, 1200);
   ctx.fillStyle = '#f7f0e7'; ctx.fillRect(0, 0, 1000, 1200);
   if (!selected.size) { ctx.fillStyle = '#9b8e80'; ctx.textAlign = 'center'; ctx.font = '28px serif'; ctx.fillText('花を選んでね', 500, 590); currentDataUrl=''; return; }
-  // Wrapping consists of two transparent PNG layers: back, flowers, then front/ribbon.
+  // Wrapping consists of three visual layers: back, flowers, then front/ribbon.
   const back = await loadImage('bouquet_back.png'); if (token !== drawToken) return;
   const front = await loadImage('bouquet_front_ribbon.png'); if (token !== drawToken) return;
-  drawImageContain(back, 80, 70, 840, 1060);
+  if (back) drawImageContain(back, 80, 70, 840, 1060);
   const flowers = [...selected.values()];
-  // Restore the exact flower positions and display sizes from Bloom_for_you_MASTER.zip.
-  // Keep the current drag-and-drop order: the reordered flower array maps to these slots.
-  // Approved reference layout: the first (main) flower is lower in the center.
-  // Other flowers sit higher and spread to both sides. All use the same render size.
-  const positions = [
-    [500,500,340,420],
-    [300,385,340,420],
-    [700,385,340,420],
-    [155,455,340,420],
-    [845,455,340,420],
-    [360,270,340,420],
-    [640,270,340,420],
-    [500,185,340,420]
-  ];
   const loaded = await Promise.all(flowers.map(f => loadImage(flowerImageName(f)))); if (token !== drawToken) return;
-  positions.slice(0, flowers.length).forEach((p,i) => { const [x,y,w,h]=p; drawImageContain(loaded[i],x-w/2,y-h/2,w,h); });
-  drawImageContain(front, 80, 70, 840, 1060);
+  const valid = loaded.map((image, index) => ({ image, index })).filter(item => item.image);
+  const validImages = valid.map(item => item.image);
+  const positions = adjustFlowerPositions(validImages);
+  // Reverse draw order: instance ① is drawn last and is always in front.
+  for (let i = valid.length - 1; i >= 0; i--) {
+    const { image } = valid[i];
+    const { x, y } = positions[i];
+    drawImageContain(image, x - 170, y - 210, 340, 420);
+  }
+  if (front) drawImageContain(front, 80, 70, 840, 1060);
   if (selectedTitle) { const titleImage = await loadImage(selectedTitle); if (token !== drawToken) return; if (titleImage) drawImageContain(titleImage,180,930,640,105); }
   ctx.fillStyle='#786e63'; ctx.textAlign='center'; ctx.font='22px serif';
   const message=$('message').value.trim(); if(message) wrapText(message,32).slice(0,2).forEach((line,i)=>ctx.fillText(line,500,1120+i*30));
   currentDataUrl = '';
   drawReady = true; $('saveBtn').disabled = false; $('shareBtn').disabled = false;
 }
+
 function updateTitleSelection() {
   document.querySelectorAll('[data-title]').forEach(b => b.classList.toggle('selected', b.dataset.title === selectedTitle));
 }
