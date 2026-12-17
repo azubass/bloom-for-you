@@ -106,8 +106,6 @@ function updateTitleSelection() {
 }
 function setPage(page) {
   if (page < 1 || page > 6) return;
-  if (page === 3 && !month.value) { $('month').focus(); return; }
-  if (page === 3 && !selected.size) { $('page3Next').disabled = true; return; }
   currentPage = page;
   document.querySelectorAll('.page').forEach(section => {
     const active = Number(section.dataset.page) === page;
