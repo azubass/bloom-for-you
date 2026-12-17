@@ -213,11 +213,15 @@ async function drawBouquet() {
   const flowers = [...selected.values()];
   // Restore the exact flower positions and display sizes from Bloom_for_you_MASTER.zip.
   // Keep the current drag-and-drop order: the reordered flower array maps to these slots.
-  const positions = flowers.length === 1 ? [[500,420,460,510]] :
-    flowers.length === 2 ? [[365,390,390,440],[635,390,390,440]] :
-    flowers.length === 3 ? [[300,390,360,420],[500,300,390,460],[700,390,360,420]] :
-    flowers.length === 4 ? [[300,360,340,410],[470,280,340,430],[650,350,340,410],[500,490,340,400]] :
-    [[260,380,330,390],[420,270,330,420],[590,260,330,420],[750,380,330,390],[500,480,330,400]];
+  // Approved reference layout: the first (main) flower is lower in the center.
+  // Other flowers sit higher and spread to both sides. All use the same render size.
+  const positions = [
+    [500,500,340,420],
+    [300,385,340,420],
+    [700,385,340,420],
+    [155,455,340,420],
+    [845,455,340,420]
+  ];
   const loaded = await Promise.all(flowers.map(f => loadImage(flowerImageName(f)))); if (token !== drawToken) return;
   positions.slice(0, flowers.length).forEach((p,i) => { const [x,y,w,h]=p; drawImageContain(loaded[i],x-w/2,y-h/2,w,h); });
   drawImageContain(front, 80, 70, 840, 1060);
