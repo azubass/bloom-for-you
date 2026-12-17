@@ -4,49 +4,108 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f5eee5">
-<title>Bloom for you | Birthday Bouquet</title>
+<title>Bloom for you | 花束を贈ろう</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="site-header"><a class="brand" href="./">Bloom <span>for you</span></a><span class="header-note">a little bouquet, a lot of love</span></header>
 <main>
-<section class="intro">
-<p class="eyebrow">BIRTHDAY FLOWER GIFT</p>
-<h1>想いを束ねて、<br><em>花束を贈ろう。</em></h1>
-<p class="lead">誕生月の花と花言葉を選んで、世界にひとつの花束を。</p>
-</section>
-<section class="panel" id="builder">
-<div class="step-heading"><span>01</span><div><h2>誕生月を選ぶ</h2><p>贈る相手の誕生月を選択してね。</p></div></div>
-<label class="field-label" for="month">BIRTH MONTH</label>
-<select id="month"><option value="">誕生月を選択</option></select>
-<div class="step-heading flowers-heading"><span>02</span><div><h2>花を選ぶ</h2><p>誕生月の花7種類と、誕生日の花から1〜5種類。</p></div></div>
-<div class="selection-status"><span id="selectedCount">0 / 5 種類選択中</span><span>1〜5種類</span></div>
-<div id="flowerGrid" class="flower-grid"><p class="empty">まずは誕生月を選んでね。</p></div>
-<p class="note">※ 花言葉には諸説あり、色や品種、資料によって異なる場合があります。</p>
-</section>
-<section class="panel">
-<div class="step-heading"><span>03</span><div><h2>花束に言葉を添える</h2><p>タイトル画像を選んで、メッセージを添えられます。</p></div></div>
-<label class="field-label">TITLE DESIGN <span>任意</span></label>
-<div class="title-options">
-<button type="button" class="title-option" data-title="title_en_happy_birthday.png"><img src="title_en_happy_birthday.png" alt="Happy Birthday"></button>
-<button type="button" class="title-option" data-title="title_en_for_you.png"><img src="title_en_for_you.png" alt="For You"></button>
-<button type="button" class="title-option" data-title="title_en_best_wishes.png"><img src="title_en_best_wishes.png" alt="Best Wishes"></button>
-<button type="button" class="title-option" data-title="title_en_with_love.png"><img src="title_en_with_love.png" alt="With Love"></button>
-<button type="button" class="title-option" data-title="title_ja_omedetou.png"><img src="title_ja_omedetou.png" alt="お誕生日おめでとう"></button>
-<button type="button" class="title-option" data-title="title_ja_anata_e.png"><img src="title_ja_anata_e.png" alt="あなたへ"></button>
-<button type="button" class="title-option" data-title="title_ja_suteki_na_ichinen.png"><img src="title_ja_suteki_na_ichinen.png" alt="素敵な一年を"></button>
-<button type="button" class="title-option" data-title="title_ja_taisetsu_na_anata_e.png"><img src="title_ja_taisetsu_na_anata_e.png" alt="大切なあなたへ"></button>
-<button type="button" class="title-option title-none selected" data-title="">タイトルなし</button>
-</div>
-<label class="field-label" for="message">MESSAGE <span>任意</span></label>
-<textarea id="message" maxlength="180" rows="3" placeholder="伝えたい気持ちを書いてね。"></textarea>
-</section>
-<section class="panel preview-panel">
-<div class="step-heading"><span>04</span><div><h2>花束のできあがり</h2><p>選んだ花がブーケになるよ。</p></div></div>
-<div class="preview-wrap"><canvas id="bouquetCanvas" width="1000" height="1200" aria-label="完成した花束のプレビュー"></canvas></div>
-<div class="actions"><button id="saveBtn" class="primary" disabled>PNG画像を保存</button><button id="resetBtn" class="secondary">最初からやり直す</button></div>
-<p id="feedback" class="feedback" aria-live="polite">誕生月と花を選ぶとプレビューが表示されます。</p>
-</section>
+  <section class="intro" id="intro">
+    <p class="eyebrow">BLOOM FOR YOU</p>
+    <h1>想いを束ねて、<br><em>花束を贈ろう。</em></h1>
+    <p class="lead">贈るシーンに合わせて花を選び、世界にひとつの花束を。</p>
+  </section>
+  <nav class="roadmap" aria-label="花束作成のステップ">
+    <div class="roadmap-step active" data-step="event"><span>01</span><small>イベント</small></div>
+    <i></i><div class="roadmap-step" data-step="flower"><span>02</span><small>花</small></div>
+    <i></i><div class="roadmap-step" data-step="wrapping"><span>03</span><small>ラッピング</small></div>
+    <i></i><div class="roadmap-step" data-step="message"><span>04</span><small>メッセージ</small></div>
+    <i></i><div class="roadmap-step" data-step="complete"><span>05</span><small>完成</small></div>
+  </nav>
+
+  <section class="page active" id="page1" data-page="1">
+    <div class="panel">
+      <div class="step-heading"><span>01</span><div><h2>どんなシーンで贈る？</h2><p>花束を贈る目的を選んでね。</p></div></div>
+      <div class="choice-grid" id="eventGroups">
+        <button class="choice-card" type="button" data-group="celebration"><span class="choice-icon">🎉</span><strong>お祝い・記念日</strong><small>誕生日や人生の節目に</small></button>
+        <button class="choice-card" type="button" data-group="thanks"><span class="choice-icon">💐</span><strong>感謝・お礼</strong><small>ありがとうの気持ちを込めて</small><em>準備中</em></button>
+        <button class="choice-card" type="button" data-group="cheer"><span class="choice-icon">🌷</span><strong>応援・励まし</strong><small>大切な人にエールを</small><em>準備中</em></button>
+        <button class="choice-card" type="button" data-group="seasonal"><span class="choice-icon">🌸</span><strong>季節のイベント</strong><small>季節の行事や特別な日に</small><em>準備中</em></button>
+      </div>
+      <p class="note">現在選択できるのは「お祝い・記念日」の誕生日です。</p>
+    </div>
+    <div class="page-actions"><span></span><button class="primary" id="page1Next" disabled>次へ</button></div>
+  </section>
+
+  <section class="page" id="page2" data-page="2" hidden>
+    <div class="panel">
+      <div class="step-heading"><span>02</span><div><h2 id="subCategoryHeading">イベントを選ぶ</h2><p>具体的なシーンを選んでね。</p></div></div>
+      <div class="choice-grid" id="eventSubcategories">
+        <button class="choice-card selected" type="button" data-subcategory="birthday"><span class="choice-icon">🎂</span><strong>誕生日</strong><small>生まれた日のお祝いに</small></button>
+        <button class="choice-card disabled" type="button" disabled><span class="choice-icon">💍</span><strong>結婚祝い</strong><small>ふたりの新しい門出に</small><em>準備中</em></button>
+        <button class="choice-card disabled" type="button" disabled><span class="choice-icon">🍼</span><strong>出産祝い</strong><small>新しい命の誕生を祝って</small><em>準備中</em></button>
+        <button class="choice-card disabled" type="button" disabled><span class="choice-icon">🏡</span><strong>新築・引越し祝い</strong><small>新しい暮らしのスタートに</small><em>準備中</em></button>
+      </div>
+    </div>
+    <div class="page-actions"><button class="secondary back-btn" data-back>前へ戻る</button><button class="secondary reset-btn" data-reset>最初からやり直す</button><button class="primary" id="page2Next">次へ</button></div>
+  </section>
+
+  <section class="page" id="page3" data-page="3" hidden>
+    <div class="panel">
+      <div class="step-heading"><span>03</span><div><h2>花を選ぶ</h2><p>誕生月の花と誕生日の花から、1〜5種類選んでね。</p></div></div>
+      <label class="field-label" for="month">BIRTH MONTH</label>
+      <select id="month"><option value="">誕生月を選択</option></select>
+      <div class="selection-status"><span id="selectedCount">0 / 5 種類選択中</span><span>1〜5種類</span></div>
+      <div id="flowerGrid" class="flower-grid"><p class="empty">まずは誕生月を選んでね。</p></div>
+      <p class="note">※ 花言葉には諸説あり、色や品種、資料によって異なる場合があります。</p>
+    </div>
+    <div class="page-actions"><button class="secondary back-btn" data-back>前へ戻る</button><button class="secondary reset-btn" data-reset>最初からやり直す</button><button class="primary" id="page3Next" disabled>次へ</button></div>
+  </section>
+
+  <section class="page" id="page4" data-page="4" hidden>
+    <div class="panel">
+      <div class="step-heading"><span>04</span><div><h2>ラッピングを選ぶ</h2><p>花束を包むデザインを選んでね。</p></div></div>
+      <div class="wrapping-grid" id="wrappingGrid">
+        <button type="button" class="wrapping-card selected" data-wrapping="natural-pink" aria-pressed="true">
+          <span class="wrapping-preview"><img class="wrap-back" src="bouquet_back.png" alt="ラッピングの後ろ側"><img class="wrap-front" src="bouquet_front_ribbon.png" alt="ラッピングの前側とリボン"></span>
+          <strong>ナチュラルピンク</strong><small>やさしい色合いのラッピング</small><span class="selected-mark">選択中</span>
+        </button>
+      </div>
+      <p class="note">※ 現在選べるラッピングは1種類です。画像2枚を重ねて花束に合成します。</p>
+    </div>
+    <div class="page-actions"><button class="secondary back-btn" data-back>前へ戻る</button><button class="secondary reset-btn" data-reset>最初からやり直す</button><button class="primary" id="page4Next">次へ</button></div>
+  </section>
+
+  <section class="page" id="page5" data-page="5" hidden>
+    <div class="panel">
+      <div class="step-heading"><span>05</span><div><h2>タイトルとメッセージ</h2><p>花束に添える言葉を選んでね。</p></div></div>
+      <label class="field-label">TITLE DESIGN <span>任意</span></label>
+      <div class="title-options">
+        <button type="button" class="title-option" data-title="title_en_happy_birthday.png"><img src="title_en_happy_birthday.png" alt="Happy Birthday"></button>
+        <button type="button" class="title-option" data-title="title_en_for_you.png"><img src="title_en_for_you.png" alt="For You"></button>
+        <button type="button" class="title-option" data-title="title_en_best_wishes.png"><img src="title_en_best_wishes.png" alt="Best Wishes"></button>
+        <button type="button" class="title-option" data-title="title_en_with_love.png"><img src="title_en_with_love.png" alt="With Love"></button>
+        <button type="button" class="title-option" data-title="title_ja_omedetou.png"><img src="title_ja_omedetou.png" alt="お誕生日おめでとう"></button>
+        <button type="button" class="title-option" data-title="title_ja_anata_e.png"><img src="title_ja_anata_e.png" alt="あなたへ"></button>
+        <button type="button" class="title-option" data-title="title_ja_suteki_na_ichinen.png"><img src="title_ja_suteki_na_ichinen.png" alt="素敵な一年を"></button>
+        <button type="button" class="title-option" data-title="title_ja_taisetsu_na_anata_e.png"><img src="title_ja_taisetsu_na_anata_e.png" alt="大切なあなたへ"></button>
+        <button type="button" class="title-option title-none selected" data-title="">タイトルなし</button>
+      </div>
+      <label class="field-label" for="message">MESSAGE <span>任意</span></label>
+      <textarea id="message" maxlength="180" rows="3" placeholder="伝えたい気持ちを書いてね。"></textarea>
+    </div>
+    <div class="page-actions"><button class="secondary back-btn" data-back>前へ戻る</button><button class="secondary reset-btn" data-reset>最初からやり直す</button><button class="primary" id="page5Next">花束を完成させる</button></div>
+  </section>
+
+  <section class="page" id="page6" data-page="6" hidden>
+    <div class="panel preview-panel">
+      <div class="step-heading"><span>06</span><div><h2>花束のできあがり</h2><p>心を込めた花束が完成したよ。</p></div></div>
+      <div class="preview-wrap"><canvas id="bouquetCanvas" width="1000" height="1200" aria-label="完成した花束のプレビュー"></canvas></div>
+      <div class="actions"><button id="saveBtn" class="primary" disabled>PNG画像を保存</button><button id="shareBtn" class="secondary" disabled>花束を共有</button></div>
+      <p id="feedback" class="feedback" aria-live="polite">花束を準備しています。</p>
+    </div>
+    <div class="page-actions complete-actions"><button class="secondary back-btn" data-back>前へ戻る</button><button class="secondary" id="editMessageBtn">メッセージを編集</button></div>
+  </section>
 </main>
 <footer>Bloom for you <span>心をこめた花束を。</span></footer>
 <script src="flowers.js"></script><script src="app.js"></script>

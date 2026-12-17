@@ -5,6 +5,12 @@ const ctx = canvas.getContext('2d');
 const selected = new Map();
 let drawToken = 0;
 let selectedTitle = '';
+let currentPage = 1;
+let selectedGroup = '';
+let selectedSubcategory = 'birthday';
+let selectedWrapping = 'natural-pink';
+let currentDataUrl = '';
+let drawReady = false;
 
 for (let i = 0; i < 12; i++) {
   const option = document.createElement('option');
@@ -13,20 +19,11 @@ for (let i = 0; i < 12; i++) {
   month.appendChild(option);
 }
 
-// All PNG files are stored in the repository root.
-// GitHub uploads from iPhone may preserve an extra uppercase .PNG extension.
 const FLOWER_FILE_SLUGS = {"FL001": "fukujusou", "FL002": "roubai", "FL003": "snowdrop", "FL004": "cymbidium", "FL005": "stock", "FL006": "crocus", "FL007": "hepatica", "FL008": "freesia", "FL009": "marguerite", "FL010": "anemone", "FL011": "violet", "FL012": "primula", "FL013": "mimosa", "FL014": "chamomile", "FL015": "tulip", "FL016": "ranunculus", "FL017": "forget_me_not", "FL018": "nanohana", "FL019": "hyacinth", "FL020": "muscari", "FL021": "hananira", "FL022": "sakura", "FL023": "alstroemeria", "FL024": "kasumisou", "FL025": "hanamizuki", "FL026": "fuji", "FL027": "nemophila", "FL028": "scilla", "FL029": "suzuran", "FL030": "carnation", "FL031": "shakuyaku", "FL032": "iris", "FL033": "clematis", "FL034": "odamaki", "FL035": "hagoromojasmine", "FL036": "rose", "FL037": "hydrangea", "FL038": "lily", "FL039": "lisianthus", "FL040": "delphinium", "FL041": "gardenia", "FL042": "blue_star", "FL043": "sunflower", "FL044": "lotus", "FL045": "morning_glory", "FL046": "lavender", "FL047": "hibiscus", "FL048": "sandersonia", "FL049": "globe_thistle", "FL050": "dahlia", "FL051": "gladiolus", "FL052": "anthurium", "FL053": "rudbeckia", "FL054": "cockscomb", "FL055": "curcuma", "FL056": "trumpet_vine", "FL057": "gentian", "FL058": "cosmos", "FL059": "tatarian_aster", "FL060": "balloon_flower", "FL061": "balloon_vine", "FL062": "patrinia", "FL063": "bush_clover", "FL064": "kinmokusei", "FL065": "marigold", "FL066": "calendula", "FL067": "japanese_anemone", "FL068": "toad_lily", "FL069": "sanguisorba", "FL070": "saffron", "FL071": "tsubaki", "FL072": "sazanka", "FL073": "nerine", "FL074": "bouvardia", "FL075": "cattleya", "FL076": "kiku", "FL077": "senryo", "FL078": "poinsettia", "FL079": "christmas_rose", "FL080": "southern_yew", "FL081": "amaryllis", "FL082": "bird_of_paradise", "FL083": "cyclamen", "FL084": "nandina", "FL085": "gerbera", "FL086": "sweet_pea", "FL087": "calla", "FL088": "lilac", "FL089": "nemesia", "FL090": "astrantia", "FL091": "craspedia", "FL092": "waxflower", "FL093": "eucalyptus", "FL094": "ivy"};
 function candidates(filename) {
   const clean = String(filename || '').split('/').pop();
   const stem = clean.replace(/(?:\.png)+$/i, '');
-  return [...new Set([
-    clean,
-    `${clean}.PNG`,
-    `${stem}.png`,
-    `${stem}.PNG`,
-    `${stem}.png.PNG`,
-    `${stem}.PNG.PNG`
-  ])];
+  return [...new Set([clean, `${clean}.PNG`, `${stem}.png`, `${stem}.PNG`, `${stem}.png.PNG`, `${stem}.PNG.PNG`])];
 }
 function flowerImageName(f) {
   const slug = FLOWER_FILE_SLUGS[f.masterId || f.id];
@@ -39,58 +36,37 @@ function loadImage(filename) {
     let index = 0;
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => {
-      index += 1;
-      if (index < list.length) img.src = list[index];
-      else resolve(null);
-    };
+    img.onerror = () => { index += 1; if (index < list.length) img.src = list[index]; else resolve(null); };
     img.src = list[index];
   });
 }
 function renderGrid() {
-  if (month.value === '') {
-    grid.innerHTML = '<p class="empty">まずは誕生月を選んでね。</p>';
-    return;
-  }
+  if (month.value === '') { grid.innerHTML = '<p class="empty">まずは誕生月を選んでね。</p>'; return; }
   const m = Number(month.value);
   const monthFlowers = FLOWER_DATA.months[m].map(f => ({...f, masterId:f.id, birthday:false}));
-  // 誕生日汎用花は月別の花と重複しないよう、マスターIDで判定する。
-  const birthdayMaster = [...FLOWER_DATA.birthday, {
-    id:'FL024', name:'カスミソウ', meaning:'無垢の愛・感謝', file:'FL024_kasumisou.png'
-  }];
-  const birthdayFlowers = birthdayMaster
-    .filter(f => !monthFlowers.some(mf => mf.masterId === f.id))
-    .map(f => ({...f, masterId:f.id, birthday:true}));
+  const birthdayMaster = [...FLOWER_DATA.birthday, {id:'FL024', name:'カスミソウ', meaning:'無垢の愛・感謝', file:'FL024_kasumisou.png'}];
+  const birthdayFlowers = birthdayMaster.filter(f => !monthFlowers.some(mf => mf.masterId === f.id)).map(f => ({...f, masterId:f.id, birthday:true}));
   const list = [...monthFlowers, ...birthdayFlowers];
   grid.innerHTML = '';
   list.forEach(f => {
     const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'flower-card' + (selected.has(f.id) ? ' selected' : '');
+    button.type = 'button'; button.className = 'flower-card' + (selected.has(f.id) ? ' selected' : '');
     button.disabled = !selected.has(f.id) && selected.size >= 5;
-    const img = document.createElement('img');
-    img.alt = f.name;
-    img.loading = 'lazy';
-    const imageList = candidates(flowerImageName(f));
-    let imageIndex = 0;
-    img.onerror = () => {
-      imageIndex += 1;
-      if (imageIndex < imageList.length) img.src = imageList[imageIndex];
-      else img.style.display = 'none';
-    };
+    const img = document.createElement('img'); img.alt = f.name; img.loading = 'lazy';
+    const imageList = candidates(flowerImageName(f)); let imageIndex = 0;
+    img.onerror = () => { imageIndex += 1; if (imageIndex < imageList.length) img.src = imageList[imageIndex]; else img.style.display = 'none'; };
     img.src = imageList[imageIndex];
-    const name = document.createElement('strong');
-    name.textContent = f.name;
-    const meaning = document.createElement('small');
-    meaning.textContent = `花言葉：${f.meaning || '—'}`;
+    const name = document.createElement('strong'); name.textContent = f.name;
+    const meaning = document.createElement('small'); meaning.textContent = `花言葉：${f.meaning || '—'}`;
     button.append(img, name, meaning);
-    button.addEventListener('click', () => {
-      if (selected.has(f.id)) selected.delete(f.id);
-      else if (selected.size < 5) selected.set(f.id, f);
-      update();
-    });
+    button.addEventListener('click', () => { if (selected.has(f.id)) selected.delete(f.id); else if (selected.size < 5) selected.set(f.id, f); updateFlowerState(); });
     grid.append(button);
   });
+}
+function updateFlowerState() {
+  $('selectedCount').textContent = `${selected.size} / 5 種類選択中`;
+  $('page3Next').disabled = selected.size === 0;
+  renderGrid();
 }
 function drawImageContain(image, x, y, w, h) {
   if (!image) return;
@@ -98,27 +74,17 @@ function drawImageContain(image, x, y, w, h) {
   const dw = image.width * scale, dh = image.height * scale;
   ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 }
-function wrapText(text, max) {
-  const lines = [];
-  while (text.length) { lines.push(text.slice(0, max)); text = text.slice(max); }
-  return lines;
-}
+function wrapText(text, max) { const lines = []; while (text.length) { lines.push(text.slice(0, max)); text = text.slice(max); } return lines; }
 async function drawBouquet() {
   const token = ++drawToken;
+  drawReady = false;
+  $('saveBtn').disabled = true; $('shareBtn').disabled = true;
   ctx.clearRect(0, 0, 1000, 1200);
-  ctx.fillStyle = '#f7f0e7';
-  ctx.fillRect(0, 0, 1000, 1200);
-  if (!selected.size) {
-    ctx.fillStyle = '#9b8e80';
-    ctx.textAlign = 'center';
-    ctx.font = '28px serif';
-    ctx.fillText('誕生月と花を選んでね', 500, 590);
-    return;
-  }
-  const back = await loadImage('bouquet_back.png');
-  if (token !== drawToken) return;
-  const front = await loadImage('bouquet_front_ribbon.png');
-  if (token !== drawToken) return;
+  ctx.fillStyle = '#f7f0e7'; ctx.fillRect(0, 0, 1000, 1200);
+  if (!selected.size) { ctx.fillStyle = '#9b8e80'; ctx.textAlign = 'center'; ctx.font = '28px serif'; ctx.fillText('花を選んでね', 500, 590); currentDataUrl=''; return; }
+  // Wrapping consists of two transparent PNG layers: back, flowers, then front/ribbon.
+  const back = await loadImage('bouquet_back.png'); if (token !== drawToken) return;
+  const front = await loadImage('bouquet_front_ribbon.png'); if (token !== drawToken) return;
   drawImageContain(back, 80, 70, 840, 1060);
   const flowers = [...selected.values()];
   const positions = flowers.length === 1 ? [[500,420,460,510]] :
@@ -126,94 +92,96 @@ async function drawBouquet() {
     flowers.length === 3 ? [[300,390,360,420],[500,300,390,460],[700,390,360,420]] :
     flowers.length === 4 ? [[300,360,340,410],[470,280,340,430],[650,350,340,410],[500,490,340,400]] :
     [[260,380,330,390],[420,270,330,420],[590,260,330,420],[750,380,330,390],[500,480,330,400]];
-  const loaded = await Promise.all(flowers.map(f => loadImage(flowerImageName(f))));
-  if (token !== drawToken) return;
-  positions.slice(0, flowers.length).forEach((p, i) => {
-    const [x,y,w,h] = p;
-    drawImageContain(loaded[i], x-w/2, y-h/2, w, h);
-  });
+  const loaded = await Promise.all(flowers.map(f => loadImage(flowerImageName(f)))); if (token !== drawToken) return;
+  positions.slice(0, flowers.length).forEach((p,i) => { const [x,y,w,h]=p; drawImageContain(loaded[i],x-w/2,y-h/2,w,h); });
   drawImageContain(front, 80, 70, 840, 1060);
-  if (selectedTitle) {
-    const titleImage = await loadImage(selectedTitle);
-    if (token !== drawToken) return;
-    if (titleImage) drawImageContain(titleImage, 180, 930, 640, 105);
-  }
-  ctx.fillStyle = '#786e63';
-  ctx.font = '22px serif';
-  const message = $('message').value.trim();
-  if (message) wrapText(message, 32).slice(0, 2).forEach((line, i) => ctx.fillText(line, 500, 1120 + i * 30));
+  if (selectedTitle) { const titleImage = await loadImage(selectedTitle); if (token !== drawToken) return; if (titleImage) drawImageContain(titleImage,180,930,640,105); }
+  ctx.fillStyle='#786e63'; ctx.textAlign='center'; ctx.font='22px serif';
+  const message=$('message').value.trim(); if(message) wrapText(message,32).slice(0,2).forEach((line,i)=>ctx.fillText(line,500,1120+i*30));
+  currentDataUrl = '';
+  drawReady = true; $('saveBtn').disabled = false; $('shareBtn').disabled = false;
 }
-function update() {
-  $('selectedCount').textContent = `${selected.size} / 5 種類選択中`;
-  $('saveBtn').disabled = selected.size === 0;
-  renderGrid();
-  drawBouquet();
-  $('feedback').textContent = selected.size
-    ? '花束ができたよ。タイトルやメッセージを整えてPNG保存してね。'
-    : '花を1〜5種類選んでね。';
+function updateTitleSelection() {
+  document.querySelectorAll('[data-title]').forEach(b => b.classList.toggle('selected', b.dataset.title === selectedTitle));
 }
-month.addEventListener('change', () => { selected.clear(); renderGrid(); update(); });
+function setPage(page) {
+  if (page < 1 || page > 6) return;
+  if (page === 3 && !month.value) { $('month').focus(); return; }
+  if (page === 3 && !selected.size) { $('page3Next').disabled = true; return; }
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(section => {
+    const active = Number(section.dataset.page) === page;
+    section.hidden = !active; section.classList.toggle('active', active);
+    if (active) { section.classList.remove('page-enter'); void section.offsetWidth; section.classList.add('page-enter'); }
+  });
+  $('intro').hidden = page !== 1;
+  document.querySelectorAll('.roadmap-step').forEach(step => {
+    const key = step.dataset.step;
+    const active = (page <= 2 && key === 'event') || (page === 3 && key === 'flower') || (page === 4 && key === 'wrapping') || (page === 5 && key === 'message') || (page === 6 && key === 'complete');
+    step.classList.toggle('active', active);
+    const completed = (page > 2 && key === 'event') || (page > 3 && key === 'flower') || (page > 4 && key === 'wrapping') || (page > 5 && key === 'message');
+    step.classList.toggle('completed', completed);
+  });
+  if (page === 6) { drawBouquet(); $('feedback').textContent='花束が完成したよ。PNG保存や共有ができるよ。'; }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function resetAll() {
+  selected.clear(); month.value=''; selectedTitle=''; selectedGroup=''; selectedSubcategory='birthday'; selectedWrapping='natural-pink'; $('message').value='';
+  document.querySelectorAll('[data-group]').forEach(b=>b.classList.remove('selected'));
+  document.querySelectorAll('[data-title]').forEach(b=>b.classList.toggle('selected',b.dataset.title===''));
+  document.querySelectorAll('[data-wrapping]').forEach(b=>b.classList.toggle('selected',b.dataset.wrapping===selectedWrapping));
+  updateFlowerState(); drawBouquet(); $('page1Next').disabled=true; setPage(1);
+}
 
-$('message').addEventListener('input', drawBouquet);
-document.querySelectorAll('[data-title]').forEach(btn => btn.addEventListener('click', () => { selectedTitle = btn.dataset.title; document.querySelectorAll('[data-title]').forEach(b => b.classList.toggle('selected', b===btn)); drawBouquet(); }));
-$('saveBtn').addEventListener('click', () => {
-  const button = $('saveBtn');
-  const feedback = $('feedback');
-  if (!selected.size) return;
-  const originalLabel = button.textContent;
-  button.disabled = true;
-  button.textContent = '画像を準備中…';
-  feedback.textContent = 'PNG画像を準備しています。';
+document.querySelectorAll('[data-group]').forEach(button => button.addEventListener('click', () => {
+  if (button.disabled) return;
+  selectedGroup = button.dataset.group;
+  document.querySelectorAll('[data-group]').forEach(b=>b.classList.toggle('selected',b===button));
+  $('page1Next').disabled=false;
+}));
+$('page1Next').addEventListener('click',()=>{ if(selectedGroup) setPage(2); });
+document.querySelectorAll('[data-subcategory]').forEach(button=>button.addEventListener('click',()=>{
+  selectedSubcategory=button.dataset.subcategory;
+  document.querySelectorAll('[data-subcategory]').forEach(b=>b.classList.toggle('selected',b===button));
+}));
+$('page2Next').addEventListener('click',()=>{ if(selectedSubcategory==='birthday') setPage(3); });
+month.addEventListener('change',()=>{ renderGrid(); updateFlowerState(); });
+$('page3Next').addEventListener('click',()=>{ if(selected.size) setPage(4); });
+document.querySelectorAll('[data-wrapping]').forEach(button=>button.addEventListener('click',()=>{
+  selectedWrapping=button.dataset.wrapping;
+  document.querySelectorAll('[data-wrapping]').forEach(b=>{b.classList.toggle('selected',b===button);b.setAttribute('aria-pressed',b===button?'true':'false');});
+}));
+$('page4Next').addEventListener('click',()=>{ if(selectedWrapping) setPage(5); });
+document.querySelectorAll('[data-title]').forEach(btn=>btn.addEventListener('click',()=>{selectedTitle=btn.dataset.title;updateTitleSelection();}));
+$('message').addEventListener('input',()=>{ if(currentPage===6) drawBouquet(); });
+$('page5Next').addEventListener('click',()=>{ drawBouquet(); setPage(6); });
+document.querySelectorAll('[data-back]').forEach(button=>button.addEventListener('click',()=>setPage(currentPage-1)));
+document.querySelectorAll('[data-reset]').forEach(button=>button.addEventListener('click',resetAll));
+$('editMessageBtn').addEventListener('click',()=>setPage(5));
+
+function makePngFile() {
+  const dataUrl=canvas.toDataURL('image/png');
+  const binary=atob(dataUrl.split(',')[1]); const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+  return {dataUrl,file:new File([bytes],'bloom-for-you-bouquet.png',{type:'image/png'})};
+}
+function openImageFallback(dataUrl,feedback) {
+  const link=document.createElement('a'); link.href=dataUrl; link.target='_blank'; link.rel='noopener'; link.click();
+  feedback.textContent='画像を別画面で開いたよ。画像を長押しして「写真に保存」を選んでね。';
+}
+function shareBouquet() {
+  const feedback=$('feedback');
+  if (!drawReady) { feedback.textContent='花束を準備中だよ。少し待ってから押してね。'; return; }
   try {
-    // Keep all image preparation synchronous so iOS Safari's user-activation
-    // permission is still valid when navigator.share() is called.
-    const dataUrl = canvas.toDataURL('image/png');
-    const base64 = dataUrl.split(',')[1];
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const file = new File([bytes], 'bloom-for-you-birthday-bouquet.png', { type: 'image/png' });
-
-    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-      // IMPORTANT: invoke share before any await / asynchronous operation.
-      const sharePromise = navigator.share({ files: [file], title: 'Bloom for you' });
-      sharePromise.then(() => {
-        feedback.textContent = '共有メニューから「画像を保存」を選んでね。';
-      }).catch(error => {
-        if (error && error.name === 'AbortError') {
-          feedback.textContent = '共有をキャンセルしたよ。もう一度試せるよ。';
-        } else {
-          console.error(error);
-          openImageFallback(dataUrl, feedback);
-        }
-      }).finally(() => {
-        button.textContent = originalLabel;
-        button.disabled = selected.size === 0;
-      });
-      return;
-    }
-    openImageFallback(dataUrl, feedback);
-  } catch (error) {
-    console.error(error);
-    feedback.textContent = '画像を作成できませんでした。ページを再読み込みして、もう一度試してね。';
-  }
-  button.textContent = originalLabel;
-  button.disabled = selected.size === 0;
-});
-function openImageFallback(dataUrl, feedback) {
-  // iOS Safari fallback: display the PNG in a new tab; long-press it and
-  // choose「写真に保存」or「画像を保存」.
-  const link = document.createElement('a');
-  link.href = dataUrl;
-  link.target = '_blank';
-  link.rel = 'noopener';
-  link.click();
-  feedback.textContent = '画像を別画面で開いたよ。画像を長押しして「写真に保存」を選んでね。';
+    const {dataUrl,file}=makePngFile();
+    if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})) {
+      const promise=navigator.share({files:[file],title:'Bloom for you'});
+      promise.then(()=>feedback.textContent='共有メニューから保存・送信先を選んでね。').catch(e=>{if(e?.name==='AbortError')feedback.textContent='共有をキャンセルしたよ。';else openImageFallback(dataUrl,feedback);});
+    } else openImageFallback(dataUrl,feedback);
+  } catch(e) { console.error(e); feedback.textContent='画像を作成できませんでした。ページを再読み込みしてね。'; }
 }
-$('resetBtn').addEventListener('click', () => {
-  selected.clear(); month.value = ''; selectedTitle = ''; document.querySelectorAll('[data-title]').forEach(b => b.classList.remove('selected')); $('message').value = '';
-  renderGrid(); update();
-});
-renderGrid();
-update();
+$('saveBtn').addEventListener('click',()=>shareBouquet());
+$('shareBtn').addEventListener('click',()=>shareBouquet());
+
+renderGrid(); updateFlowerState(); updateTitleSelection(); drawBouquet();
 })();
