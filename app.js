@@ -10,7 +10,20 @@ let selectedTitle = '';
 let currentPage = 1;
 let selectedGroup = '';
 let selectedSubcategory = '';
-let selectedWrapping = 'natural-pink';
+let selectedWrapping = '01';
+let wrapperColor = 'IV';
+let ribbonColor = 'IV';
+let backgroundColor = '#F3E9D7';
+const WRAP_COLORS = [
+  {code:'IV',name:'アイボリー',hex:'#F3E9D7'},
+  {code:'PK',name:'ピンク',hex:'#E8B9BD'},
+  {code:'YE',name:'イエロー',hex:'#F0D47D'},
+  {code:'BL',name:'水色',hex:'#AFCBD9'},
+  {code:'SG',name:'セージ',hex:'#B8C4A3'},
+  {code:'LV',name:'ラベンダー',hex:'#C2B5D3'},
+  {code:'MO',name:'モカ',hex:'#C49A79'}
+];
+const DEFAULT_BACKGROUND_COLORS = WRAP_COLORS;
 let currentDataUrl = '';
 let drawReady = false;
 let orderDrag = null;
@@ -348,16 +361,81 @@ function adjustFlowerPositions(images) {
   return slots;
 }
 
+
+function wrapperFile(side, color) { return `WP01-${side}-${color}.png`; }
+function ribbonFile(color) { return `RB01-${color}.png`; }
+function renderColorSwatches(containerId, selectedValue, onSelect, isBackground=false) {
+  const container = $(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  WRAP_COLORS.forEach(color => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'color-swatch' + (selectedValue === (isBackground ? color.hex : color.code) ? ' selected' : '');
+    button.style.setProperty('--swatch-color', color.hex);
+    button.setAttribute('aria-label', color.name);
+    button.setAttribute('aria-pressed', selectedValue === (isBackground ? color.hex : color.code) ? 'true' : 'false');
+    button.title = color.name;
+    button.innerHTML = '<span class="swatch-check" aria-hidden="true">✓</span><small>' + color.name + '</small>';
+    button.addEventListener('click', () => onSelect(isBackground ? color.hex : color.code));
+    container.append(button);
+  });
+}
+function updateWrappingPreview() {
+  const back = $('wrapPreviewBack'), front = $('wrapPreviewFront'), ribbon = $('wrapPreviewRibbon');
+  if (back) back.src = wrapperFile('B', wrapperColor);
+  if (front) front.src = wrapperFile('F', wrapperColor);
+  if (ribbon) ribbon.src = ribbonFile(ribbonColor);
+}
+function setupWrappingControls() {
+  renderColorSwatches('wrapperColors', wrapperColor, value => {
+    wrapperColor = value; updateWrappingPreview(); if (currentPage === 6) drawBouquet();
+    document.querySelectorAll('#wrapperColors .color-swatch').forEach(b => b.classList.toggle('selected', b.getAttribute('aria-label') === WRAP_COLORS.find(c=>c.code===wrapperColor).name));
+  });
+  renderColorSwatches('ribbonColors', ribbonColor, value => {
+    ribbonColor = value; updateWrappingPreview(); if (currentPage === 6) drawBouquet();
+    document.querySelectorAll('#ribbonColors .color-swatch').forEach(b => b.classList.toggle('selected', b.getAttribute('aria-label') === WRAP_COLORS.find(c=>c.code===ribbonColor).name));
+  });
+  renderColorSwatches('backgroundColors', backgroundColor, value => {
+    backgroundColor = value;
+    $('backgroundCustomColor').value = value;
+    document.querySelectorAll('#backgroundColors .color-swatch').forEach(b => b.classList.toggle('selected', b.getAttribute('aria-label') === WRAP_COLORS.find(c=>c.hex.toLowerCase()===backgroundColor.toLowerCase())?.name));
+    drawBouquet();
+  }, true);
+  $('backgroundCustomColor').addEventListener('input', event => {
+    backgroundColor = event.target.value;
+    document.querySelectorAll('#backgroundColors .color-swatch').forEach(b => b.classList.toggle('selected', b.title === ''));
+    document.querySelectorAll('#backgroundColors .color-swatch').forEach(b => {
+      const match = WRAP_COLORS.find(c=>c.hex.toLowerCase()===backgroundColor.toLowerCase());
+      b.classList.toggle('selected', !!match && b.getAttribute('aria-label')===match.name);
+    });
+    drawBouquet();
+  });
+  document.querySelectorAll('[data-wrap-design],[data-ribbon-design]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (button.disabled) return;
+      const selector = button.hasAttribute('data-wrap-design') ? '[data-wrap-design]' : '[data-ribbon-design]';
+      document.querySelectorAll(selector).forEach(b => {
+        b.classList.toggle('selected', b===button);
+        b.setAttribute('aria-pressed', b===button ? 'true' : 'false');
+      });
+    });
+  });
+  updateWrappingPreview();
+  $('backgroundCustomColor').value = backgroundColor;
+}
+
 async function drawBouquet() {
   const token = ++drawToken;
   drawReady = false;
   $('saveBtn').disabled = true; $('shareBtn').disabled = true;
   ctx.clearRect(0, 0, 1000, 1200);
-  ctx.fillStyle = '#f7f0e7'; ctx.fillRect(0, 0, 1000, 1200);
+  ctx.fillStyle = backgroundColor; ctx.fillRect(0, 0, 1000, 1200);
   if (!selected.size) { ctx.fillStyle = '#9b8e80'; ctx.textAlign = 'center'; ctx.font = '28px serif'; ctx.fillText('花を選んでね', 500, 590); currentDataUrl=''; return; }
-  // Wrapping consists of three visual layers: back, flowers, then front/ribbon.
-  const back = await loadImage('bouquet_back.png'); if (token !== drawToken) return;
-  const front = await loadImage('bouquet_front_ribbon.png'); if (token !== drawToken) return;
+  // Layer order: wrapper back -> existing flower positions -> wrapper front -> ribbon.
+  const back = await loadImage(wrapperFile('B', wrapperColor)); if (token !== drawToken) return;
+  const front = await loadImage(wrapperFile('F', wrapperColor)); if (token !== drawToken) return;
+  const ribbon = await loadImage(ribbonFile(ribbonColor)); if (token !== drawToken) return;
   if (back) drawImageContain(back, 80, 70, 840, 1060);
   const flowers = [...selected.values()];
   const loaded = await Promise.all(flowers.map(f => loadImage(flowerImageName(f)))); if (token !== drawToken) return;
@@ -371,6 +449,7 @@ async function drawBouquet() {
     drawImageContain(image, x - 170, y - 210, 340, 420);
   }
   if (front) drawImageContain(front, 80, 70, 840, 1060);
+  if (ribbon) drawImageContain(ribbon, 80, 70, 840, 1060);
   if (selectedTitle) { const titleImage = await loadImage(selectedTitle); if (token !== drawToken) return; if (titleImage) drawImageContain(titleImage,180,930,640,105); }
   ctx.fillStyle='#786e63'; ctx.textAlign='center'; ctx.font='22px serif';
   const message=$('message').value.trim(); if(message) wrapText(message,32).slice(0,2).forEach((line,i)=>ctx.fillText(line,500,1120+i*30));
@@ -401,10 +480,13 @@ function setPage(page) {
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function resetAll() {
-  selected.clear(); month.value=''; selectedTitle=''; selectedGroup=''; selectedSubcategory=''; selectedWrapping='natural-pink'; $('message').value=''; $('selectedBirthMonth').textContent='選択した誕生月：未選択';
+  selected.clear(); month.value=''; selectedTitle=''; selectedGroup=''; selectedSubcategory=''; selectedWrapping='01'; wrapperColor='IV'; ribbonColor='IV'; backgroundColor='#F8F4EE'; $('message').value=''; $('selectedBirthMonth').textContent='選択した誕生月：未選択';
   document.querySelectorAll('[data-group]').forEach(b=>b.classList.remove('selected'));
   document.querySelectorAll('[data-title]').forEach(b=>b.classList.toggle('selected',b.dataset.title===''));
-  document.querySelectorAll('[data-wrapping]').forEach(b=>b.classList.toggle('selected',b.dataset.wrapping===selectedWrapping));
+  updateWrappingPreview(); $('backgroundCustomColor').value=backgroundColor;
+  document.querySelectorAll('#wrapperColors .color-swatch').forEach(b=>b.classList.toggle('selected', b.getAttribute('aria-label') === 'アイボリー'));
+  document.querySelectorAll('#ribbonColors .color-swatch').forEach(b=>b.classList.toggle('selected', b.getAttribute('aria-label') === 'アイボリー'));
+  document.querySelectorAll('#backgroundColors .color-swatch').forEach(b=>b.classList.toggle('selected', b.getAttribute('aria-label') === 'アイボリー'));
   updateFlowerState(); drawBouquet(); $('page1Next').disabled=true; setPage(1);
 }
 
@@ -425,10 +507,8 @@ $('page2Next').addEventListener('click',()=>{
 });
 month.addEventListener('change',()=>{ if(month.value !== '') { selectedSubcategory=month.value; $('selectedBirthMonth').textContent=`選択した誕生月：${Number(month.value)+1}月`; } renderGrid(); updateFlowerState(); });
 $('page3Next').addEventListener('click',()=>{ if(selected.size) setPage(4); });
-document.querySelectorAll('[data-wrapping]').forEach(button=>button.addEventListener('click',()=>{
-  selectedWrapping=button.dataset.wrapping;
-  document.querySelectorAll('[data-wrapping]').forEach(b=>{b.classList.toggle('selected',b===button);b.setAttribute('aria-pressed',b===button?'true':'false');});
-}));
+// Wrapping colors and background remain selected when navigating between pages.
+
 $('page4Next').addEventListener('click',()=>{ if(selectedWrapping) setPage(5); });
 document.querySelectorAll('[data-title]').forEach(btn=>btn.addEventListener('click',()=>{selectedTitle=btn.dataset.title;updateTitleSelection();}));
 $('message').addEventListener('input',()=>{ if(currentPage===6) drawBouquet(); });
@@ -461,5 +541,5 @@ function shareBouquet() {
 $('saveBtn').addEventListener('click',()=>shareBouquet());
 $('shareBtn').addEventListener('click',()=>shareBouquet());
 
-$('page1Next').disabled=true; $('page2Next').disabled=true; setupFlowerOrderDrag(); renderSubcategories(); renderGrid(); updateFlowerState(); updateTitleSelection(); drawBouquet();
+$('page1Next').disabled=true; $('page2Next').disabled=true; setupFlowerOrderDrag(); setupWrappingControls(); renderSubcategories(); renderGrid(); updateFlowerState(); updateTitleSelection(); drawBouquet();
 })();

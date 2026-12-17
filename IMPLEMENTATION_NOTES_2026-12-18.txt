@@ -1,0 +1,12 @@
+Bloom for you — 2026-12-18 implementation delta
+
+Changed files:
+- index.html: replaced the old single wrapping choice with 01-only wrapper/ribbon selectors and color controls; added completion-page background controls.
+- app.js: added wrapper/ribbon color state, preview updates, background palette/custom color, and layered rendering.
+- style.css: added responsive styles for the new controls.
+- 21 wrapper/ribbon PNG assets: WP01-F/B and RB01 color variants.
+
+Existing flower selection, flower instance ordering, flower slot coordinates, flower drawing size, title/message placement, and iPhone share/save flow were preserved.
+Layer order: background -> wrapper back -> flowers -> wrapper front -> ribbon -> title/message.
+
+Ribbon PNGs were placed on a shared 1312x1199 transparent canvas with aspect ratio preserved, so all three wrapping layers share a common alignment frame.
