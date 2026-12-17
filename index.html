@@ -1,1 +1,43 @@
-
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5eee5">
+<title>Bloom for you | Birthday Bouquet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header"><a class="brand" href="./">Bloom <span>for you</span></a><span class="header-note">a little bouquet, a lot of love</span></header>
+<main>
+<section class="intro">
+<p class="eyebrow">BIRTHDAY FLOWER GIFT</p>
+<h1>想いを束ねて、<br><em>花束を贈ろう。</em></h1>
+<p class="lead">誕生月の花と花言葉を選んで、世界にひとつの花束を。</p>
+</section>
+<section class="panel" id="builder">
+<div class="step-heading"><span>01</span><div><h2>誕生月を選ぶ</h2><p>贈る相手の誕生月を選択してね。</p></div></div>
+<label class="field-label" for="month">BIRTH MONTH</label>
+<select id="month"><option value="">誕生月を選択</option></select>
+<div class="step-heading flowers-heading"><span>02</span><div><h2>花を選ぶ</h2><p>誕生月の花7種類と、誕生日の花から1〜5種類。</p></div></div>
+<div class="selection-status"><span id="selectedCount">0 / 5 種類選択中</span><span>1〜5種類</span></div>
+<div id="flowerGrid" class="flower-grid"><p class="empty">まずは誕生月を選んでね。</p></div>
+<p class="note">※ 花言葉には諸説あり、色や品種、資料によって異なる場合があります。</p>
+</section>
+<section class="panel">
+<div class="step-heading"><span>03</span><div><h2>花束に言葉を添える</h2><p>タイトルやメッセージは自由に入力できます。</p></div></div>
+<label class="field-label" for="bouquetTitle">TITLE <span>任意</span></label>
+<input id="bouquetTitle" maxlength="40" placeholder="例：Happy Birthday!">
+<label class="field-label" for="message">MESSAGE <span>任意</span></label>
+<textarea id="message" maxlength="180" rows="3" placeholder="伝えたい気持ちを書いてね。"></textarea>
+</section>
+<section class="panel preview-panel">
+<div class="step-heading"><span>04</span><div><h2>花束のできあがり</h2><p>選んだ花がブーケになるよ。</p></div></div>
+<div class="preview-wrap"><canvas id="bouquetCanvas" width="1000" height="1200" aria-label="完成した花束のプレビュー"></canvas></div>
+<div class="actions"><button id="saveBtn" class="primary" disabled>PNG画像を保存</button><button id="resetBtn" class="secondary">最初からやり直す</button></div>
+<p id="feedback" class="feedback" aria-live="polite">誕生月と花を選ぶとプレビューが表示されます。</p>
+</section>
+</main>
+<footer>Bloom for you <span>心をこめた花束を。</span></footer>
+<script src="flowers.js"></script><script src="app.js"></script>
+</body></html>
