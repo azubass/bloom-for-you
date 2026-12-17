@@ -25,9 +25,19 @@
 <p class="note">※ 花言葉には諸説あり、色や品種、資料によって異なる場合があります。</p>
 </section>
 <section class="panel">
-<div class="step-heading"><span>03</span><div><h2>花束に言葉を添える</h2><p>タイトルやメッセージは自由に入力できます。</p></div></div>
-<label class="field-label" for="bouquetTitle">TITLE <span>任意</span></label>
-<input id="bouquetTitle" maxlength="40" placeholder="例：Happy Birthday!">
+<div class="step-heading"><span>03</span><div><h2>花束に言葉を添える</h2><p>タイトル画像を選んで、メッセージを添えられます。</p></div></div>
+<label class="field-label">TITLE DESIGN <span>任意</span></label>
+<div class="title-options">
+<button type="button" class="title-option" data-title="title_en_happy_birthday.png"><img src="title_en_happy_birthday.png" alt="Happy Birthday"></button>
+<button type="button" class="title-option" data-title="title_en_for_you.png"><img src="title_en_for_you.png" alt="For You"></button>
+<button type="button" class="title-option" data-title="title_en_best_wishes.png"><img src="title_en_best_wishes.png" alt="Best Wishes"></button>
+<button type="button" class="title-option" data-title="title_en_with_love.png"><img src="title_en_with_love.png" alt="With Love"></button>
+<button type="button" class="title-option" data-title="title_ja_omedetou.png"><img src="title_ja_omedetou.png" alt="お誕生日おめでとう"></button>
+<button type="button" class="title-option" data-title="title_ja_anata_e.png"><img src="title_ja_anata_e.png" alt="あなたへ"></button>
+<button type="button" class="title-option" data-title="title_ja_suteki_na_ichinen.png"><img src="title_ja_suteki_na_ichinen.png" alt="素敵な一年を"></button>
+<button type="button" class="title-option" data-title="title_ja_taisetsu_na_anata_e.png"><img src="title_ja_taisetsu_na_anata_e.png" alt="大切なあなたへ"></button>
+<button type="button" class="title-option title-none selected" data-title="">タイトルなし</button>
+</div>
 <label class="field-label" for="message">MESSAGE <span>任意</span></label>
 <textarea id="message" maxlength="180" rows="3" placeholder="伝えたい気持ちを書いてね。"></textarea>
 </section>

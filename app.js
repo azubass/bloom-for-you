@@ -4,6 +4,7 @@ const month = $('month'), grid = $('flowerGrid'), canvas = $('bouquetCanvas');
 const ctx = canvas.getContext('2d');
 const selected = new Map();
 let drawToken = 0;
+let selectedTitle = '';
 
 for (let i = 0; i < 12; i++) {
   const option = document.createElement('option');
@@ -28,7 +29,7 @@ function candidates(filename) {
   ])];
 }
 function flowerImageName(f) {
-  const slug = FLOWER_FILE_SLUGS[f.id];
+  const slug = FLOWER_FILE_SLUGS[f.masterId || f.id];
   if (slug) return `${f.id}_${slug}.png`;
   return f.file;
 }
@@ -52,10 +53,11 @@ function renderGrid() {
     return;
   }
   const m = Number(month.value);
-  const list = [
-    ...FLOWER_DATA.months[m].map(f => ({...f, birthday:false})),
-    ...FLOWER_DATA.birthday.map(f => ({...f, birthday:true}))
-  ];
+  const monthFlowers = FLOWER_DATA.months[m].map(f => ({...f, birthday:false}));
+  const birthdayFlowers = [...FLOWER_DATA.birthday, {id:'FL024_BIRTHDAY', masterId:'FL024', name:'カスミソウ', meaning:'清らかな心・感謝', file:'FL024_kasumisou.png'}]
+    .filter(f => !monthFlowers.some(mf => mf.id === (f.masterId || f.id)))
+    .map(f => ({...f, birthday:true, id:f.id || f.masterId}));
+  const list = [...monthFlowers, ...birthdayFlowers];
   grid.innerHTML = '';
   list.forEach(f => {
     const button = document.createElement('button');
@@ -127,11 +129,11 @@ async function drawBouquet() {
     drawImageContain(loaded[i], x-w/2, y-h/2, w, h);
   });
   drawImageContain(front, 80, 70, 840, 1060);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#51483f';
-  ctx.font = '500 34px serif';
-  const title = $('bouquetTitle').value.trim();
-  if (title) ctx.fillText(title.slice(0, 28), 500, 1080);
+  if (selectedTitle) {
+    const titleImage = await loadImage(selectedTitle);
+    if (token !== drawToken) return;
+    if (titleImage) drawImageContain(titleImage, 180, 930, 640, 105);
+  }
   ctx.fillStyle = '#786e63';
   ctx.font = '22px serif';
   const message = $('message').value.trim();
@@ -147,8 +149,9 @@ function update() {
     : '花を1〜5種類選んでね。';
 }
 month.addEventListener('change', () => { selected.clear(); renderGrid(); update(); });
-$('bouquetTitle').addEventListener('input', drawBouquet);
+
 $('message').addEventListener('input', drawBouquet);
+document.querySelectorAll('[data-title]').forEach(btn => btn.addEventListener('click', () => { selectedTitle = btn.dataset.title; document.querySelectorAll('[data-title]').forEach(b => b.classList.toggle('selected', b===btn)); drawBouquet(); }));
 $('saveBtn').addEventListener('click', () => {
   const link = document.createElement('a');
   link.download = 'bloom-for-you-birthday-bouquet.png';
@@ -156,7 +159,7 @@ $('saveBtn').addEventListener('click', () => {
   link.click();
 });
 $('resetBtn').addEventListener('click', () => {
-  selected.clear(); month.value = ''; $('bouquetTitle').value = ''; $('message').value = '';
+  selected.clear(); month.value = ''; selectedTitle = ''; document.querySelectorAll('[data-title]').forEach(b => b.classList.remove('selected')); $('message').value = '';
   renderGrid(); update();
 });
 renderGrid();
