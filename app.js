@@ -70,12 +70,12 @@ function renderSubcategories() {
     const icon = isBirthday ? item.icon : item[1];
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'choice-card' + (isBirthday && selectedSubcategory === id ? ' selected' : '') + (!isBirthday ? ' disabled' : '');
+    button.className = 'choice-card' + (isBirthday && selectedSubcategory === id ? ' selected' : '') + (!isBirthday ? ' disabled' : '') + (isBirthday ? ' month-choice' : '');
     button.disabled = !isBirthday;
     const iconEl = document.createElement('span'); iconEl.className = 'choice-icon'; iconEl.textContent = icon;
     const title = document.createElement('strong'); title.textContent = label;
     const desc = document.createElement('small'); desc.textContent = isBirthday ? item.description : `${label}の花束（準備中）`;
-    button.append(iconEl, title, desc);
+    if (isBirthday) { button.append(title); } else { button.append(iconEl, title, desc); }
     if (!isBirthday) { const badge = document.createElement('em'); badge.textContent = '準備中'; button.append(badge); }
     if (isBirthday) button.addEventListener('click', () => {
       selectedSubcategory = id;
@@ -137,11 +137,11 @@ async function drawBouquet() {
   const front = await loadImage('bouquet_front_ribbon.png'); if (token !== drawToken) return;
   drawImageContain(back, 80, 70, 840, 1060);
   const flowers = [...selected.values()];
-  const positions = flowers.length === 1 ? [[500,420,460,510]] :
-    flowers.length === 2 ? [[365,390,390,440],[635,390,390,440]] :
-    flowers.length === 3 ? [[300,390,360,420],[500,300,390,460],[700,390,360,420]] :
-    flowers.length === 4 ? [[300,360,340,410],[470,280,340,430],[650,350,340,410],[500,490,340,400]] :
-    [[260,380,330,390],[420,270,330,420],[590,260,330,420],[750,380,330,390],[500,480,330,400]];
+  const positions = flowers.length === 1 ? [[500,530,430,470]] :
+    flowers.length === 2 ? [[375,500,360,410],[625,500,360,410]] :
+    flowers.length === 3 ? [[310,500,330,390],[500,430,360,420],[690,500,330,390]] :
+    flowers.length === 4 ? [[315,485,310,370],[475,410,310,390],[655,485,310,370],[500,610,310,360]] :
+    [[270,500,300,360],[420,410,300,390],[580,410,300,390],[730,500,300,360],[500,620,300,360]];
   const loaded = await Promise.all(flowers.map(f => loadImage(flowerImageName(f)))); if (token !== drawToken) return;
   positions.slice(0, flowers.length).forEach((p,i) => { const [x,y,w,h]=p; drawImageContain(loaded[i],x-w/2,y-h/2,w,h); });
   drawImageContain(front, 80, 70, 840, 1060);
