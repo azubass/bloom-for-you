@@ -156,11 +156,47 @@ month.addEventListener('change', () => { selected.clear(); renderGrid(); update(
 
 $('message').addEventListener('input', drawBouquet);
 document.querySelectorAll('[data-title]').forEach(btn => btn.addEventListener('click', () => { selectedTitle = btn.dataset.title; document.querySelectorAll('[data-title]').forEach(b => b.classList.toggle('selected', b===btn)); drawBouquet(); }));
-$('saveBtn').addEventListener('click', () => {
-  const link = document.createElement('a');
-  link.download = 'bloom-for-you-birthday-bouquet.png';
-  link.href = canvas.toDataURL('image/png');
-  link.click();
+$('saveBtn').addEventListener('click', async () => {
+  const button = $('saveBtn');
+  const feedback = $('feedback');
+  if (!selected.size) return;
+  button.disabled = true;
+  const originalLabel = button.textContent;
+  button.textContent = '画像を準備中…';
+  feedback.textContent = 'PNG画像を準備しています。少し待ってね。';
+  try {
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(result => result ? resolve(result) : reject(new Error('PNGの作成に失敗しました。')), 'image/png');
+    });
+    const file = new File([blob], 'bloom-for-you-birthday-bouquet.png', { type: 'image/png' });
+    // iPhone/iPad Safari: open the native share sheet so the user can choose「画像を保存」.
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Bloom for you' });
+      feedback.textContent = '共有メニューから「画像を保存」を選んでね。';
+    } else {
+      // Other browsers: use a normal file download, with an open-in-new-tab fallback.
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.name;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      feedback.textContent = 'PNG画像をダウンロードしました。保存先を確認してね。';
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  } catch (error) {
+    if (error && error.name === 'AbortError') {
+      feedback.textContent = '保存をキャンセルしたよ。もう一度「PNG画像を保存」から試せるよ。';
+    } else {
+      console.error(error);
+      feedback.textContent = '画像を作成できませんでした。ページを再読み込みして、もう一度試してね。';
+    }
+  } finally {
+    button.textContent = originalLabel;
+    button.disabled = selected.size === 0;
+  }
 });
 $('resetBtn').addEventListener('click', () => {
   selected.clear(); month.value = ''; selectedTitle = ''; document.querySelectorAll('[data-title]').forEach(b => b.classList.remove('selected')); $('message').value = '';
