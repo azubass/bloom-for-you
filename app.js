@@ -14,31 +14,22 @@ for (let i = 0; i < 12; i++) {
 
 // All PNG files are stored in the repository root.
 // GitHub uploads from iPhone may preserve an extra uppercase .PNG extension.
+const FLOWER_FILE_SLUGS = {"FL001": "fukujusou", "FL002": "roubai", "FL003": "snowdrop", "FL004": "cymbidium", "FL005": "stock", "FL006": "crocus", "FL007": "hepatica", "FL008": "freesia", "FL009": "marguerite", "FL010": "anemone", "FL011": "violet", "FL012": "primula", "FL013": "mimosa", "FL014": "chamomile", "FL015": "tulip", "FL016": "ranunculus", "FL017": "forget_me_not", "FL018": "nanohana", "FL019": "hyacinth", "FL020": "muscari", "FL021": "hananira", "FL022": "sakura", "FL023": "alstroemeria", "FL024": "kasumisou", "FL025": "hanamizuki", "FL026": "fuji", "FL027": "nemophila", "FL028": "scilla", "FL029": "suzuran", "FL030": "carnation", "FL031": "shakuyaku", "FL032": "iris", "FL033": "clematis", "FL034": "odamaki", "FL035": "hagoromojasmine", "FL036": "rose", "FL037": "hydrangea", "FL038": "lily", "FL039": "lisianthus", "FL040": "delphinium", "FL041": "gardenia", "FL042": "blue_star", "FL043": "sunflower", "FL044": "lotus", "FL045": "morning_glory", "FL046": "lavender", "FL047": "hibiscus", "FL048": "sandersonia", "FL049": "globe_thistle", "FL050": "dahlia", "FL051": "gladiolus", "FL052": "anthurium", "FL053": "rudbeckia", "FL054": "cockscomb", "FL055": "curcuma", "FL056": "trumpet_vine", "FL057": "gentian", "FL058": "cosmos", "FL059": "tatarian_aster", "FL060": "balloon_flower", "FL061": "balloon_vine", "FL062": "patrinia", "FL063": "bush_clover", "FL064": "kinmokusei", "FL065": "marigold", "FL066": "calendula", "FL067": "japanese_anemone", "FL068": "toad_lily", "FL069": "sanguisorba", "FL070": "saffron", "FL071": "tsubaki", "FL072": "sazanka", "FL073": "nerine", "FL074": "bouvardia", "FL075": "cattleya", "FL076": "kiku", "FL077": "senryo", "FL078": "poinsettia", "FL079": "christmas_rose", "FL080": "southern_yew", "FL081": "amaryllis", "FL082": "bird_of_paradise", "FL083": "cyclamen", "FL084": "nandina", "FL085": "gerbera", "FL086": "sweet_pea", "FL087": "calla", "FL088": "lilac", "FL089": "nemesia", "FL090": "astrantia", "FL091": "craspedia", "FL092": "waxflower", "FL093": "eucalyptus", "FL094": "ivy"};
 function candidates(filename) {
-  const stem = filename.replace(/\.png$/i, '');
+  const clean = String(filename || '').split('/').pop();
+  const stem = clean.replace(/(?:\.png)+$/i, '');
   return [...new Set([
-    filename,
-    `${filename}.PNG`,
+    clean,
+    `${clean}.PNG`,
+    `${stem}.png`,
     `${stem}.PNG`,
     `${stem}.png.PNG`,
     `${stem}.PNG.PNG`
   ])];
 }
-function loadImage(filename) {
-  return new Promise(resolve => {
-    const list = candidates(filename);
-    let index = 0;
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => {
-      index++;
-      if (index < list.length) img.src = list[index];
-      else resolve(null);
-    };
-    img.src = list[index];
-  });
-}
 function flowerImageName(f) {
+  const slug = FLOWER_FILE_SLUGS[f.id];
+  if (slug) return `${f.id}_${slug}.png`;
   return f.file;
 }
 function renderGrid() {
@@ -60,14 +51,14 @@ function renderGrid() {
     const img = document.createElement('img');
     img.alt = f.name;
     img.loading = 'lazy';
-    img.src = candidates(flowerImageName(f))[0];
+    const imageList = candidates(flowerImageName(f));
+    let imageIndex = 0;
     img.onerror = () => {
-      const list = candidates(flowerImageName(f));
-      const next = Number(img.dataset.try || 0) + 1;
-      img.dataset.try = next;
-      if (next < list.length) img.src = list[next];
+      imageIndex += 1;
+      if (imageIndex < imageList.length) img.src = imageList[imageIndex];
       else img.style.display = 'none';
     };
+    img.src = imageList[imageIndex];
     const name = document.createElement('strong');
     name.textContent = f.name;
     const meaning = document.createElement('small');
