@@ -211,15 +211,13 @@ async function drawBouquet() {
   const front = await loadImage('bouquet_front_ribbon.png'); if (token !== drawToken) return;
   drawImageContain(back, 80, 70, 840, 1060);
   const flowers = [...selected.values()];
-  // Keep clear gaps between flower heads. The first flower is the focal point;
-  // the remaining flowers form smaller layers to its left, right, then outer edges.
-  const positions = [
-    [500,430,300,390],
-    [285,485,240,325],
-    [715,485,240,325],
-    [135,535,190,265],
-    [865,535,190,265]
-  ];
+  // Restore the exact flower positions and display sizes from Bloom_for_you_MASTER.zip.
+  // Keep the current drag-and-drop order: the reordered flower array maps to these slots.
+  const positions = flowers.length === 1 ? [[500,420,460,510]] :
+    flowers.length === 2 ? [[365,390,390,440],[635,390,390,440]] :
+    flowers.length === 3 ? [[300,390,360,420],[500,300,390,460],[700,390,360,420]] :
+    flowers.length === 4 ? [[300,360,340,410],[470,280,340,430],[650,350,340,410],[500,490,340,400]] :
+    [[260,380,330,390],[420,270,330,420],[590,260,330,420],[750,380,330,390],[500,480,330,400]];
   const loaded = await Promise.all(flowers.map(f => loadImage(flowerImageName(f)))); if (token !== drawToken) return;
   positions.slice(0, flowers.length).forEach((p,i) => { const [x,y,w,h]=p; drawImageContain(loaded[i],x-w/2,y-h/2,w,h); });
   drawImageContain(front, 80, 70, 840, 1060);
