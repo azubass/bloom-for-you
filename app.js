@@ -211,13 +211,14 @@ async function drawBouquet() {
   const front = await loadImage('bouquet_front_ribbon.png'); if (token !== drawToken) return;
   drawImageContain(back, 80, 70, 840, 1060);
   const flowers = [...selected.values()];
-  // Order: first is the center flower; then fill the left side before the right.
+  // Keep clear gaps between flower heads. The first flower is the focal point;
+  // the remaining flowers form smaller layers to its left, right, then outer edges.
   const positions = [
-    [500,420,410,500],
-    [335,465,365,455],
-    [665,465,365,455],
-    [205,515,325,420],
-    [795,515,325,420]
+    [500,430,300,390],
+    [285,485,240,325],
+    [715,485,240,325],
+    [135,535,190,265],
+    [865,535,190,265]
   ];
   const loaded = await Promise.all(flowers.map(f => loadImage(flowerImageName(f)))); if (token !== drawToken) return;
   positions.slice(0, flowers.length).forEach((p,i) => { const [x,y,w,h]=p; drawImageContain(loaded[i],x-w/2,y-h/2,w,h); });
