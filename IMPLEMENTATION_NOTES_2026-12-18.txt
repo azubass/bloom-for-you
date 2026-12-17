@@ -1,12 +1,10 @@
-Bloom for you — 2026-12-18 implementation delta
+Bloom for you — 修正差分
 
-Changed files:
-- index.html: replaced the old single wrapping choice with 01-only wrapper/ribbon selectors and color controls; added completion-page background controls.
-- app.js: added wrapper/ribbon color state, preview updates, background palette/custom color, and layered rendering.
-- style.css: added responsive styles for the new controls.
-- 21 wrapper/ribbon PNG assets: WP01-F/B and RB01 color variants.
+変更ファイル:
+- app.js: 完成プレビューのリボンを縮小し、包装紙の首元へ移動。
+- style.css: ラッピングページのプレビュー全体を従来の約70%に縮小し、CSSプレビューでも同じリボン比率・位置に調整。
 
-Existing flower selection, flower instance ordering, flower slot coordinates, flower drawing size, title/message placement, and iPhone share/save flow were preserved.
-Layer order: background -> wrapper back -> flowers -> wrapper front -> ribbon -> title/message.
+GitHubリポジトリのトップ階層に app.js と style.css を上書きアップロードしてください。
+花画像・包装紙画像・リボン画像・index.html は今回変更していません。
 
-Ribbon PNGs were placed on a shared 1312x1199 transparent canvas with aspect ratio preserved, so all three wrapping layers share a common alignment frame.
+注意: ブラウザ/iPhone実機での最終見た目確認は未実施です。

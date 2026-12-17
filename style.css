@@ -81,12 +81,12 @@
 
 /* Wrapping selector: 01 only, with color chips and layered live preview. */
 .wrap-config{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px;align-items:start}
-.wrap-preview-card{min-width:0}
+.wrap-preview-card{min-width:0;width:70%;margin:0 auto}
 .wrap-preview-card .field-label{margin-top:0}
 .wrap-preview-card .wrapping-preview{aspect-ratio:1000/1200;max-height:none;background:#fffdfa;border:1px solid var(--line)}
 .wrapping-preview .wrap-back{z-index:1}
 .wrapping-preview .wrap-front{z-index:2}
-.wrapping-preview .wrap-ribbon{z-index:3}
+.wrapping-preview .wrap-ribbon{z-index:3;inset:auto;left:23%;top:61.7%;width:54%;height:41.1%;object-fit:fill}
 .wrap-select-group{min-width:0}
 .design-select-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .design-select{min-width:0;min-height:62px;padding:8px 4px;border:1px solid var(--line);border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
@@ -110,7 +110,7 @@
 #backgroundCustomColor{width:58px;height:38px;padding:3px;margin:0;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
 @media(max-width:650px){
   .wrap-config{grid-template-columns:1fr;gap:14px}
-  .wrap-preview-card{width:min(100%,300px);margin:0 auto}
+  .wrap-preview-card{width:min(70%,210px);margin:0 auto}
   .wrap-select-group{width:100%}
   .color-swatches{gap:5px}
   .color-swatch{width:calc((100% - 30px)/7);min-width:39px}
