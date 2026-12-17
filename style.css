@@ -8,3 +8,11 @@
 .title-option.selected{border:2px solid var(--rose);background:#fcf5f3}
 .title-none{font-size:13px;color:var(--muted)}
 @media(max-width:520px){.title-option{min-height:78px}.title-option img{max-height:62px}}
+
+/* Compact title picker: keep title artwork as thumbnails, including on phones. */
+.title-options{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:10px 0 20px!important;align-items:stretch}
+.title-option{width:100%;min-width:0;min-height:64px!important;height:64px!important;padding:6px 8px!important;overflow:hidden;display:flex!important;align-items:center!important;justify-content:center!important;border:1px solid var(--line);border-radius:10px;background:#fff}
+.title-option img{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:48px!important;object-fit:contain!important}
+.title-option.selected{border:2px solid var(--rose);background:#fcf5f3}
+.title-option.title-none{font-size:12px}
+@media(min-width:700px){.title-options{grid-template-columns:repeat(3,minmax(0,1fr))!important}.title-option{height:76px!important}.title-option img{max-height:58px!important}}

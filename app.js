@@ -30,7 +30,7 @@ function candidates(filename) {
 }
 function flowerImageName(f) {
   const slug = FLOWER_FILE_SLUGS[f.masterId || f.id];
-  if (slug) return `${f.id}_${slug}.png`;
+  if (slug) return `${f.masterId || f.id}_${slug}.png`;
   return f.file;
 }
 function loadImage(filename) {
@@ -53,10 +53,14 @@ function renderGrid() {
     return;
   }
   const m = Number(month.value);
-  const monthFlowers = FLOWER_DATA.months[m].map(f => ({...f, birthday:false}));
-  const birthdayFlowers = [...FLOWER_DATA.birthday, {id:'FL024_BIRTHDAY', masterId:'FL024', name:'カスミソウ', meaning:'清らかな心・感謝', file:'FL024_kasumisou.png'}]
-    .filter(f => !monthFlowers.some(mf => mf.id === (f.masterId || f.id)))
-    .map(f => ({...f, birthday:true, id:f.id || f.masterId}));
+  const monthFlowers = FLOWER_DATA.months[m].map(f => ({...f, masterId:f.id, birthday:false}));
+  // 誕生日汎用花は月別の花と重複しないよう、マスターIDで判定する。
+  const birthdayMaster = [...FLOWER_DATA.birthday, {
+    id:'FL024', name:'カスミソウ', meaning:'無垢の愛・感謝', file:'FL024_kasumisou.png'
+  }];
+  const birthdayFlowers = birthdayMaster
+    .filter(f => !monthFlowers.some(mf => mf.masterId === f.id))
+    .map(f => ({...f, masterId:f.id, birthday:true}));
   const list = [...monthFlowers, ...birthdayFlowers];
   grid.innerHTML = '';
   list.forEach(f => {
