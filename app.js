@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), month=$('month'), grid=$('flowerGrid'),
 const selected=new Map(); let currentFlowers=[];
 const monthNames=Array.from({length:12},(_,i)=>`${i+1}月`);
 monthNames.forEach((name,i)=>{const o=document.createElement('option');o.value=i;o.textContent=name;month.appendChild(o)});
-function assetPath(f){return f.birthday?`assets/birthday/${f.file}`:`${Number(month.value)+1}_flower/${f.file}`}
+function assetPath(f){return f.birthday?`assets/birthday/${f.file}`:f.file}
 function renderGrid(){
  if(month.value===''){grid.innerHTML='<p class="empty">まずは誕生月を選んでね。</p>';return}
  const m=Number(month.value), list=[...FLOWER_DATA.months[m].map(f=>({...f,birthday:false})),...FLOWER_DATA.birthday.map(f=>({...f,birthday:true}))];
