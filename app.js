@@ -46,6 +46,10 @@ function flowerImageName(f) {
   if (slug) return `${f.masterId || f.id}_${slug}.png`;
   return f.file;
 }
+function flowerOrderImageCandidates(f) {
+  const names = [flowerImageName(f), f.file];
+  return [...new Set(names.filter(Boolean).flatMap(name => candidates(name)))];
+}
 function loadImage(filename) {
   return new Promise(resolve => {
     const list = candidates(filename);
@@ -150,6 +154,10 @@ function updateFlowerState() {
   renderGrid();
   renderFlowerOrder();
 }
+const orderPreviewStyle = document.createElement('style');
+orderPreviewStyle.textContent = '.order-name{display:none!important}';
+document.head.appendChild(orderPreviewStyle);
+
 function renderFlowerOrder() {
   const container = $('flowerOrderList');
   if (!container) return;
@@ -166,11 +174,12 @@ function renderFlowerOrder() {
     item.setAttribute('role', 'listitem');
     item.setAttribute('aria-label', `${index + 1}番目：${flower.name}`);
     const img = document.createElement('img');
-    const imageCandidates = candidates(flowerImageName(flower));
+    const imageCandidates = flowerOrderImageCandidates(flower);
     let candidateIndex = 0;
     img.onerror = () => {
       candidateIndex += 1;
       if (candidateIndex < imageCandidates.length) img.src = imageCandidates[candidateIndex];
+      else img.classList.add('image-missing');
     };
     img.src = imageCandidates[candidateIndex];
     img.alt = '';
