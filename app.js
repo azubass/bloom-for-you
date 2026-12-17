@@ -28,6 +28,8 @@ let currentDataUrl = '';
 let drawReady = false;
 let orderDrag = null;
 let orderDragTimer = null;
+let orderScrollbarTrack = null;
+let orderScrollbarThumb = null;
 
 // Event taxonomy follows the approved scene master PDF.
 const EVENT_SUBCATEGORIES = {
@@ -178,6 +180,7 @@ function renderFlowerOrder() {
   const flowers = [...selected.entries()];
   if (!flowers.length) {
     container.innerHTML = '<span class="order-empty">選んだ花がここに表示されるよ。</span>';
+    requestAnimationFrame(updateFlowerOrderScrollbar);
     return;
   }
   flowers.forEach(([instanceId, flower], index) => {
@@ -200,6 +203,23 @@ function renderFlowerOrder() {
     item.append(img, number);
     container.append(item);
   });
+  requestAnimationFrame(updateFlowerOrderScrollbar);
+}
+function updateFlowerOrderScrollbar() {
+  const container = $('flowerOrderList');
+  if (!container || !orderScrollbarTrack || !orderScrollbarThumb) return;
+  const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+  const trackWidth = orderScrollbarTrack.clientWidth;
+  if (maxScroll <= 1 || trackWidth <= 0) {
+    orderScrollbarTrack.hidden = true;
+    return;
+  }
+  orderScrollbarTrack.hidden = false;
+  const thumbWidth = Math.max(28, trackWidth * container.clientWidth / container.scrollWidth);
+  const maxThumbTravel = Math.max(0, trackWidth - thumbWidth);
+  const ratio = container.scrollLeft / maxScroll;
+  orderScrollbarThumb.style.width = `${thumbWidth}px`;
+  orderScrollbarThumb.style.transform = `translateX(${maxThumbTravel * ratio}px)`;
 }
 function moveFlower(fromId, toId) {
   if (!fromId || !toId || fromId === toId) return;
@@ -216,6 +236,52 @@ function moveFlower(fromId, toId) {
 function setupFlowerOrderDrag() {
   const container = $('flowerOrderList');
   if (!container) return;
+  if (!orderScrollbarTrack) {
+    orderScrollbarTrack = document.createElement('div');
+    orderScrollbarTrack.className = 'flower-order-scrollbar';
+    orderScrollbarTrack.setAttribute('role', 'scrollbar');
+    orderScrollbarTrack.setAttribute('aria-label', '花の並び順を横にスクロール');
+    orderScrollbarTrack.setAttribute('aria-controls', 'flowerOrderList');
+    orderScrollbarTrack.setAttribute('aria-orientation', 'horizontal');
+    orderScrollbarThumb = document.createElement('div');
+    orderScrollbarThumb.className = 'flower-order-scrollbar-thumb';
+    orderScrollbarTrack.append(orderScrollbarThumb);
+    container.insertAdjacentElement('afterend', orderScrollbarTrack);
+    container.addEventListener('scroll', updateFlowerOrderScrollbar, { passive: true });
+    window.addEventListener('resize', updateFlowerOrderScrollbar);
+    let pointerStartX = 0;
+    let scrollStart = 0;
+    let draggingThumb = false;
+    orderScrollbarTrack.addEventListener('pointerdown', event => {
+      if (orderScrollbarTrack.hidden) return;
+      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+      const thumbWidth = orderScrollbarThumb.getBoundingClientRect().width;
+      const trackRect = orderScrollbarTrack.getBoundingClientRect();
+      const thumbRect = orderScrollbarThumb.getBoundingClientRect();
+      if (event.target === orderScrollbarThumb) {
+        draggingThumb = true;
+        pointerStartX = event.clientX;
+        scrollStart = container.scrollLeft;
+      } else {
+        const clickRatio = Math.max(0, Math.min(1, (event.clientX - trackRect.left - thumbWidth / 2) / Math.max(1, trackRect.width - thumbWidth)));
+        container.scrollLeft = clickRatio * maxScroll;
+        updateFlowerOrderScrollbar();
+        return;
+      }
+      orderScrollbarTrack.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    orderScrollbarTrack.addEventListener('pointermove', event => {
+      if (!draggingThumb) return;
+      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+      const maxThumbTravel = Math.max(1, orderScrollbarTrack.clientWidth - orderScrollbarThumb.offsetWidth);
+      const delta = event.clientX - pointerStartX;
+      container.scrollLeft = scrollStart + delta / maxThumbTravel * maxScroll;
+    });
+    const stopThumbDrag = () => { draggingThumb = false; };
+    orderScrollbarTrack.addEventListener('pointerup', stopThumbDrag);
+    orderScrollbarTrack.addEventListener('pointercancel', stopThumbDrag);
+  }
   container.addEventListener('pointerdown', event => {
     const item = event.target.closest('.order-item');
     if (!item) return;
