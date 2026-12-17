@@ -105,37 +105,28 @@ function renderGrid() {
   grid.innerHTML = '';
   list.forEach(f => {
     const count = [...selected.values()].filter(item => item.id === f.id).length;
+    // Keep the existing flower-card appearance. A div is used because real +/− buttons
+    // cannot validly be nested inside the original outer button.
     const card = document.createElement('div');
     card.className = 'flower-card' + (count ? ' selected' : '');
     card.setAttribute('role', 'group');
     card.setAttribute('aria-label', `${f.name}、${count}個選択中`);
-
     const img = document.createElement('img'); img.alt = f.name; img.loading = 'lazy';
     const imageList = candidates(flowerImageName(f)); let imageIndex = 0;
     img.onerror = () => { imageIndex += 1; if (imageIndex < imageList.length) img.src = imageList[imageIndex]; else img.style.display = 'none'; };
     img.src = imageList[imageIndex];
-
-    const quantity = document.createElement('div');
-    quantity.className = 'flower-quantity';
-    const minus = document.createElement('button');
-    minus.type = 'button'; minus.className = 'quantity-btn'; minus.textContent = '−';
-    minus.setAttribute('aria-label', `${f.name}を1個減らす`);
-    minus.disabled = count === 0;
-    minus.addEventListener('click', event => { event.stopPropagation(); removeFlower(f.id); });
-
-    const amount = document.createElement('span');
-    amount.className = 'quantity-count'; amount.textContent = `×${count}`;
-
-    const plus = document.createElement('button');
-    plus.type = 'button'; plus.className = 'quantity-btn'; plus.textContent = '＋';
-    plus.setAttribute('aria-label', `${f.name}を1個追加`);
-    plus.disabled = total >= MAX_FLOWERS;
-    plus.addEventListener('click', event => { event.stopPropagation(); addFlower(f); });
-
-    quantity.append(minus, amount, plus);
     const name = document.createElement('strong'); name.textContent = f.name;
     const meaning = document.createElement('small'); meaning.textContent = `花言葉：${f.meaning || '—'}`;
-    card.append(img, quantity, name, meaning);
+    const controls = document.createElement('div'); controls.className = 'flower-quantity';
+    const minus = document.createElement('button'); minus.type = 'button'; minus.className = 'quantity-btn'; minus.textContent = '−';
+    minus.disabled = count === 0; minus.setAttribute('aria-label', `${f.name}を1個減らす`);
+    minus.addEventListener('click', event => { event.stopPropagation(); removeFlower(f.id); });
+    const amount = document.createElement('span'); amount.className = 'quantity-count'; amount.textContent = `×${count}`;
+    const plus = document.createElement('button'); plus.type = 'button'; plus.className = 'quantity-btn'; plus.textContent = '＋';
+    plus.disabled = total >= MAX_FLOWERS; plus.setAttribute('aria-label', `${f.name}を1個追加`);
+    plus.addEventListener('click', event => { event.stopPropagation(); addFlower(f); });
+    controls.append(minus, amount, plus);
+    card.append(img, controls, name, meaning);
     card.addEventListener('click', () => addFlower(f));
     grid.append(card);
   });
@@ -147,13 +138,12 @@ function addFlower(flower) {
   drawBouquet();
 }
 function removeFlower(flowerId) {
-  const entry = [...selected.entries()].find(([, flower]) => flower.id === flowerId);
+  const entry = [...selected.entries()].reverse().find(([, flower]) => flower.id === flowerId);
   if (!entry) return;
   selected.delete(entry[0]);
   updateFlowerState();
   drawBouquet();
 }
-
 function updateFlowerState() {
   $('selectedCount').textContent = `${selected.size} / ${MAX_FLOWERS} 個選択中`;
   $('page3Next').disabled = selected.size === 0;
@@ -260,9 +250,9 @@ async function drawBouquet() {
     [700,385,340,420],
     [155,455,340,420],
     [845,455,340,420],
-    [410,285,340,420],
-    [590,285,340,420],
-    [500,205,340,420]
+    [360,270,340,420],
+    [640,270,340,420],
+    [500,185,340,420]
   ];
   const loaded = await Promise.all(flowers.map(f => loadImage(flowerImageName(f)))); if (token !== drawToken) return;
   positions.slice(0, flowers.length).forEach((p,i) => { const [x,y,w,h]=p; drawImageContain(loaded[i],x-w/2,y-h/2,w,h); });
