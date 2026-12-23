@@ -129,3 +129,8 @@
 .flower-quantity .quantity-btn{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;min-width:36px;height:36px;min-height:36px;padding:0;margin:0;border:1px solid var(--line);border-radius:50%;background:#f1efed;color:#6d8eae;font:400 20px/1 'DM Sans',sans-serif;}
 .flower-quantity .quantity-btn:disabled{opacity:.45;cursor:default;}
 .flower-quantity .quantity-count{min-width:34px;text-align:center;font-size:14px;line-height:1.2;color:var(--ink);font-family:'DM Sans',sans-serif;}
+
+/* Recipient link additions */
+.name-input{display:block;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:12px 14px;border:1px solid #d8cfc2;border-radius:10px;background:#fffdf9;color:#51483f;font:inherit}
+.recipient-link-actions{margin-top:14px;text-align:center}
+.recipient-link-actions .feedback{min-height:1.4em}

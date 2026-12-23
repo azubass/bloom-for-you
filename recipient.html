@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5eee5">
+<title>あなたに花束が届きました｜Bloom for you</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.receiver{max-width:760px;margin:0 auto;padding:28px 18px 50px}
+.receiver-hero{text-align:center;padding:24px 10px 18px}
+.receiver-hero .eyebrow{letter-spacing:.18em;font-size:.72rem;color:#9a8878}
+.receiver-hero h1{font-family:Georgia,serif;font-weight:400;color:#52634f;font-size:clamp(1.8rem,6vw,2.6rem);margin:10px 0}
+.receiver-hero .to-name{font-size:1rem;color:#796d61}
+.receiver-bouquet{position:relative;display:flex;justify-content:center;align-items:flex-end;flex-wrap:wrap;gap:0;min-height:230px;padding:28px 10px 10px;background:linear-gradient(180deg,#faf7f1,#f4eee5);border-radius:18px;overflow:hidden}
+.receiver-bouquet img{width:min(29%,150px);height:190px;object-fit:contain;margin:0 -8px;filter:drop-shadow(0 5px 7px #75685b22)}
+.receiver-bouquet img:nth-child(2n){transform:translateY(-18px) rotate(4deg)}
+.receiver-bouquet img:nth-child(3n){transform:translateY(-8px) rotate(-5deg)}
+.receiver-message{white-space:pre-wrap;text-align:center;margin:24px auto;padding:20px 18px;max-width:560px;background:#fffdf9;border:1px solid #eee4d8;border-radius:14px;color:#62584e;line-height:1.9}
+.receiver-section{margin-top:30px}
+.receiver-section h2{font-size:1.15rem;color:#596b56;border-bottom:1px solid #ddd5c9;padding-bottom:10px}
+.flower-detail{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #eee8df}
+.flower-detail img{width:76px;height:90px;object-fit:contain}
+.flower-detail h3{margin:0 0 5px;font-size:1rem;color:#51483f}
+.flower-detail p{margin:4px 0;line-height:1.65;font-size:.9rem;color:#665e55}
+.flower-detail .trivia{background:#f8f4ee;padding:9px 11px;border-radius:9px;margin-top:8px}
+.receiver-footer-note{font-size:.75rem;line-height:1.7;color:#8a8178;text-align:center;margin:28px auto 0;max-width:600px}
+.expired,.error{max-width:560px;margin:70px auto;text-align:center;padding:24px}
+.receiver-sign{text-align:center;margin-top:35px;color:#9b8c7e;font-family:Georgia,serif}
+@media(max-width:480px){.receiver{padding:18px 14px 38px}.receiver-bouquet{min-height:185px}.receiver-bouquet img{height:150px;width:31%}.flower-detail{grid-template-columns:64px 1fr;gap:10px}.flower-detail img{width:64px;height:78px}}
+</style>
+</head>
+<body>
+<header class="site-header"><a class="brand" href="./">Bloom <span>for you</span></a><span class="header-note">a little bouquet, a lot of love</span></header>
+<main id="receiverRoot" class="receiver"><p class="empty">花束を開いています…</p></main>
+<footer>Bloom for you <span>心をこめた花束を。</span></footer>
+<script src="flowers.js"></script>
+<script src="flower-trivia.js"></script>
+<script>
+(() => {
+ const root=document.getElementById('receiverRoot');
+ const decode=(s)=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0));};
+ const fail=(title,msg)=>{root.innerHTML=`<section class="error"><h1>${title}</h1><p>${msg}</p><a href="./">Bloom for youへ</a></section>`;};
+ const params=new URLSearchParams(location.hash.slice(1));
+ const p=params.get('p'),k=params.get('k');
+ if(!p||!k){fail('花束を開けませんでした','リンクが正しくないか、必要な情報がありません。');return;}
+ (async()=>{
+  try{
+   const packed=decode(p),rawKey=decode(k),iv=packed.slice(0,12),cipher=packed.slice(12);
+   const key=await crypto.subtle.importKey('raw',rawKey,{name:'AES-GCM'},false,['decrypt']);
+   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher);
+   const data=JSON.parse(new TextDecoder().decode(plain));
+   if(!data.createdAt||Date.now()-data.createdAt>90*24*60*60*1000){fail('この花束の公開期間は終了しました','この花束の閲覧期間は発行日から90日間です。新しい花束を作成できます。');return;}
+   const all=[...(FLOWER_DATA.months||[]).flat(),...(FLOWER_DATA.birthday||[])];
+   const triviaMap=new Map((window.FLOWER_TRIVIA||[]).map(x=>[x.id,x]));
+   const flowers=(data.flowers||[]).map(x=>all.find(f=>f.id===x.id)).filter(Boolean);
+   if(!flowers.length){fail('花束を表示できませんでした','花束の情報が見つかりません。');return;}
+   const unique=[...new Map(flowers.map(f=>[f.id,f])).values()];
+   const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+   const imageName=f=>f.file||`${f.id}.png`;
+   const imageCandidates=f=>{const n=imageName(f),stem=n.replace(/(?:\\.png)+$/i,'');return [n,`${stem}.png`,`${stem}.PNG`,`${stem}.png.PNG`];};
+   const hero=`<div class="receiver-bouquet">${unique.map(f=>`<img src="${esc(imageCandidates(f)[0])}" data-candidates="${esc(JSON.stringify(imageCandidates(f)))}" alt="${esc(f.name)}">`).join('')}</div>`;
+   root.innerHTML=`<section class="receiver-hero"><p class="eyebrow">A BOUQUET FOR YOU</p><h1>あなたに花束が届きました</h1>${data.recipient?`<p class="to-name">${esc(data.recipient)}さんへ</p>`:''}${data.giver?`<p class="to-name">From ${esc(data.giver)}</p>`:''}</section>${hero}${data.message?`<div class="receiver-message">${esc(data.message)}</div>`:''}<section class="receiver-section"><h2>花束に込められた花言葉と豆知識</h2><div id="flowerDetails"></div></section><p class="receiver-footer-note">※花に関する豆知識は、一般的に紹介されている情報をもとに掲載しています。品種や地域、資料によって異なる場合があります。<br>この花束の閲覧期間は発行日から90日間です。</p><p class="receiver-sign">Bloom for you</p><p style="text-align:center;margin-top:20px"><a class="primary" href="./">花束を贈る</a></p>`;
+   const details=document.getElementById('flowerDetails');
+   unique.forEach(f=>{const t=triviaMap.get(f.id);const item=document.createElement('article');item.className='flower-detail';const img=document.createElement('img');img.alt=f.name;img.src=imageCandidates(f)[0];img.dataset.candidates=JSON.stringify(imageCandidates(f));const content=document.createElement('div');content.innerHTML=`<h3>${esc(f.name)}</h3><p><b>花言葉：</b>${esc(f.meaning||'—')}</p>${t?`<p class="trivia"><b>豆知識：</b>${esc(t.trivia)}</p>`:''}`;item.append(img,content);details.append(item);});
+   root.querySelectorAll('img[data-candidates]').forEach(img=>{let candidates=[];try{candidates=JSON.parse(img.dataset.candidates)}catch{};let i=0;img.onerror=()=>{i++;if(i<candidates.length)img.src=candidates[i];};});
+  }catch(e){console.error(e);fail('花束を開けませんでした','リンクの情報を読み取れませんでした。リンク全体をコピーして開き直してください。');}
+ })();
+})();
+</script>
+</body></html>

@@ -502,7 +502,7 @@ function setupWrappingControls() {
 async function drawBouquet() {
   const token = ++drawToken;
   drawReady = false;
-  $('saveBtn').disabled = true; $('shareBtn').disabled = true;
+  $('saveBtn').disabled = true; $('shareBtn').disabled = true; if ($('createRecipientLinkBtn')) $('createRecipientLinkBtn').disabled = true;
   ctx.clearRect(0, 0, 1000, 1200);
   ctx.fillStyle = backgroundColor; ctx.fillRect(0, 0, 1000, 1200);
   if (!selected.size) { ctx.fillStyle = '#9b8e80'; ctx.textAlign = 'center'; ctx.font = '28px serif'; ctx.fillText('花を選んでね', 500, 590); currentDataUrl=''; return; }
@@ -528,7 +528,7 @@ async function drawBouquet() {
   ctx.fillStyle='#786e63'; ctx.textAlign='center'; ctx.font='22px serif';
   const message=$('message').value.trim(); if(message) wrapText(message,32).slice(0,2).forEach((line,i)=>ctx.fillText(line,500,1120+i*30));
   currentDataUrl = '';
-  drawReady = true; $('saveBtn').disabled = false; $('shareBtn').disabled = false;
+  drawReady = true; $('saveBtn').disabled = false; $('shareBtn').disabled = false; if ($('createRecipientLinkBtn')) $('createRecipientLinkBtn').disabled = false;
 }
 
 function updateTitleSelection() {
@@ -559,7 +559,7 @@ function setPage(page) {
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function resetAll() {
-  selected.clear(); month.value=''; selectedTitle=''; selectedGroup=''; selectedSubcategory=''; selectedWrapping='01'; wrapperColor='IV'; ribbonColor='IV'; backgroundColor='#F8F4EE'; $('message').value=''; $('selectedBirthMonth').textContent='選択した誕生月：未選択';
+  selected.clear(); month.value=''; selectedTitle=''; selectedGroup=''; selectedSubcategory=''; selectedWrapping='01'; wrapperColor='IV'; ribbonColor='IV'; backgroundColor='#F8F4EE'; $('message').value=''; $('giverName').value=''; $('recipientName').value=''; $('recipientLinkFeedback').textContent=''; $('selectedBirthMonth').textContent='選択した誕生月：未選択';
   document.querySelectorAll('[data-group]').forEach(b=>b.classList.remove('selected'));
   document.querySelectorAll('[data-title]').forEach(b=>b.classList.toggle('selected',b.dataset.title===''));
   updateWrappingPreview(); $('backgroundCustomColor').value=backgroundColor;
@@ -596,6 +596,56 @@ document.querySelectorAll('[data-back]').forEach(button=>button.addEventListener
 document.querySelectorAll('[data-reset]').forEach(button=>button.addEventListener('click',resetAll));
 $('editMessageBtn').addEventListener('click',()=>setPage(5));
 
+
+function bytesToBase64Url(bytes) {
+  let binary = '';
+  bytes.forEach(byte => binary += String.fromCharCode(byte));
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+async function createRecipientLink() {
+  const feedback = $('recipientLinkFeedback');
+  const button = $('createRecipientLinkBtn');
+  if (!drawReady || !selected.size) { feedback.textContent = '花束の準備ができてから作成してね。'; return; }
+  if (!window.crypto?.subtle) { feedback.textContent = 'このブラウザでは暗号化リンクを作成できません。HTTPSで開いてね。'; return; }
+  button.disabled = true;
+  try {
+    const payload = {
+      version: 1,
+      createdAt: Date.now(),
+      group: selectedGroup,
+      subcategory: selectedSubcategory,
+      giver: $('giverName').value.trim().slice(0,20),
+      recipient: $('recipientName').value.trim().slice(0,20),
+      message: $('message').value.trim().slice(0,200),
+      title: selectedTitle,
+      wrapperColor,
+      ribbonColor,
+      flowers: [...selected.values()].map(f => ({id:f.masterId || f.id}))
+    };
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.generateKey({name:'AES-GCM',length:256}, true, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const encrypted = await crypto.subtle.encrypt({name:'AES-GCM',iv}, key, encoder.encode(JSON.stringify(payload)));
+    const rawKey = await crypto.subtle.exportKey('raw', key);
+    const keyText = bytesToBase64Url(new Uint8Array(rawKey));
+    const payloadText = bytesToBase64Url(new Uint8Array([...iv, ...new Uint8Array(encrypted)]));
+    const url = new URL('recipient.html', window.location.href);
+    url.hash = `p=${payloadText}&k=${keyText}`;
+    const link = url.toString();
+    feedback.textContent = '受取人用リンクを作成したよ。共有メニューから送ってね。';
+    if (navigator.share) {
+      try { await navigator.share({title:'Bloom for you｜花束が届きました',text:'あなたに花束が届いています。',url:link}); }
+      catch (e) { if (e?.name !== 'AbortError') { await navigator.clipboard.writeText(link); feedback.textContent='リンクをコピーしたよ。相手に送ってね。'; } }
+    } else {
+      await navigator.clipboard.writeText(link);
+      feedback.textContent = 'リンクをコピーしたよ。相手に送ってね。';
+    }
+  } catch (error) {
+    console.error(error);
+    feedback.textContent = 'リンクを作成できませんでした。HTTPSで開いているか確認してね。';
+  } finally { button.disabled = false; }
+}
+
 function makePngFile() {
   const dataUrl=canvas.toDataURL('image/png');
   const binary=atob(dataUrl.split(',')[1]); const bytes=new Uint8Array(binary.length);
@@ -617,6 +667,7 @@ function shareBouquet() {
     } else openImageFallback(dataUrl,feedback);
   } catch(e) { console.error(e); feedback.textContent='画像を作成できませんでした。ページを再読み込みしてね。'; }
 }
+$('createRecipientLinkBtn').addEventListener('click',createRecipientLink);
 $('saveBtn').addEventListener('click',()=>shareBouquet());
 $('shareBtn').addEventListener('click',()=>shareBouquet());
 
