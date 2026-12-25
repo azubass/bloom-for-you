@@ -63,13 +63,37 @@
   <section class="page" id="page4" data-page="4" hidden>
     <div class="panel">
       <div class="step-heading"><span>04</span><div><h2>ラッピングを選ぶ</h2><p>花束を包むデザインを選んでね。</p></div></div>
-      <div class="wrapping-grid" id="wrappingGrid">
-        <button type="button" class="wrapping-card selected" data-wrapping="natural-pink" aria-pressed="true">
-          <span class="wrapping-preview"><img class="wrap-back" src="bouquet_back.png" alt="ラッピングの後ろ側"><img class="wrap-front" src="bouquet_front_ribbon.png" alt="ラッピングの前側とリボン"></span>
-          <strong>ナチュラルピンク</strong><small>やさしい色合いのラッピング</small><span class="selected-mark">選択中</span>
-        </button>
+      <div class="wrap-config">
+        <div class="wrap-preview-card">
+          <p class="field-label">WRAPPING PREVIEW</p>
+          <div class="wrapping-preview" id="wrappingPreview" aria-label="ラッピングのプレビュー">
+            <img class="wrap-back" id="wrapPreviewBack" src="WP01-B-IV.png" alt="">
+            <img class="wrap-front" id="wrapPreviewFront" src="WP01-F-IV.png" alt="">
+            <img class="wrap-ribbon" id="wrapPreviewRibbon" src="RB01-IV.png" alt="">
+          </div>
+        </div>
+        <div class="wrap-select-group">
+          <label class="field-label">包装紙デザイン</label>
+          <div class="design-select-grid">
+            <button type="button" class="design-select selected" data-wrap-design="01" aria-pressed="true"><strong>01</strong><span>選択中</span></button>
+            <button type="button" class="design-select" disabled><strong>02</strong><span>準備中</span></button>
+            <button type="button" class="design-select" disabled><strong>03</strong><span>準備中</span></button>
+            <button type="button" class="design-select" disabled><strong>04</strong><span>準備中</span></button>
+          </div>
+          <label class="field-label">包装紙カラー</label>
+          <div class="color-swatches" id="wrapperColors" aria-label="包装紙カラー"></div>
+          <label class="field-label">リボンデザイン</label>
+          <div class="design-select-grid">
+            <button type="button" class="design-select selected" data-ribbon-design="01" aria-pressed="true"><strong>01</strong><span>選択中</span></button>
+            <button type="button" class="design-select" disabled><strong>02</strong><span>準備中</span></button>
+            <button type="button" class="design-select" disabled><strong>03</strong><span>準備中</span></button>
+            <button type="button" class="design-select" disabled><strong>04</strong><span>準備中</span></button>
+          </div>
+          <label class="field-label">リボンカラー</label>
+          <div class="color-swatches" id="ribbonColors" aria-label="リボンカラー"></div>
+        </div>
       </div>
-      <p class="note">※ 現在選べるラッピングは1種類です。画像2枚を重ねて花束に合成します。</p>
+      <p class="note">※ 現在選択できるデザインは包装紙・リボンともに01です。</p>
     </div>
     <div class="page-actions"><button class="secondary back-btn" data-back>前へ戻る</button><button class="secondary reset-btn" data-reset>最初からやり直す</button><button class="primary" id="page4Next">次へ</button></div>
   </section>

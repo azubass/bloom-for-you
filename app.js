@@ -470,21 +470,24 @@ function setupWrappingControls() {
     ribbonColor = value; updateWrappingPreview(); if (currentPage === 6) drawBouquet();
     document.querySelectorAll('#ribbonColors .color-swatch').forEach(b => b.classList.toggle('selected', b.getAttribute('aria-label') === WRAP_COLORS.find(c=>c.code===ribbonColor).name));
   });
-  renderColorSwatches('backgroundColors', backgroundColor, value => {
-    backgroundColor = value;
-    $('backgroundCustomColor').value = value;
-    document.querySelectorAll('#backgroundColors .color-swatch').forEach(b => b.classList.toggle('selected', b.getAttribute('aria-label') === WRAP_COLORS.find(c=>c.hex.toLowerCase()===backgroundColor.toLowerCase())?.name));
-    drawBouquet();
-  }, true);
-  $('backgroundCustomColor').addEventListener('input', event => {
-    backgroundColor = event.target.value;
-    document.querySelectorAll('#backgroundColors .color-swatch').forEach(b => b.classList.toggle('selected', b.title === ''));
-    document.querySelectorAll('#backgroundColors .color-swatch').forEach(b => {
-      const match = WRAP_COLORS.find(c=>c.hex.toLowerCase()===backgroundColor.toLowerCase());
-      b.classList.toggle('selected', !!match && b.getAttribute('aria-label')===match.name);
+  const backgroundPicker = $('backgroundCustomColor');
+  if (backgroundPicker) {
+    renderColorSwatches('backgroundColors', backgroundColor, value => {
+      backgroundColor = value;
+      backgroundPicker.value = value;
+      document.querySelectorAll('#backgroundColors .color-swatch').forEach(b => b.classList.toggle('selected', b.getAttribute('aria-label') === WRAP_COLORS.find(c=>c.hex.toLowerCase()===backgroundColor.toLowerCase())?.name));
+      drawBouquet();
+    }, true);
+    backgroundPicker.addEventListener('input', event => {
+      backgroundColor = event.target.value;
+      document.querySelectorAll('#backgroundColors .color-swatch').forEach(b => b.classList.toggle('selected', b.title === ''));
+      document.querySelectorAll('#backgroundColors .color-swatch').forEach(b => {
+        const match = WRAP_COLORS.find(c=>c.hex.toLowerCase()===backgroundColor.toLowerCase());
+        b.classList.toggle('selected', !!match && b.getAttribute('aria-label')===match.name);
+      });
+      drawBouquet();
     });
-    drawBouquet();
-  });
+  }
   document.querySelectorAll('[data-wrap-design],[data-ribbon-design]').forEach(button => {
     button.addEventListener('click', () => {
       if (button.disabled) return;
@@ -496,7 +499,7 @@ function setupWrappingControls() {
     });
   });
   updateWrappingPreview();
-  $('backgroundCustomColor').value = backgroundColor;
+  if (backgroundPicker) backgroundPicker.value = backgroundColor;
 }
 
 async function drawBouquet() {
@@ -562,7 +565,7 @@ function resetAll() {
   selected.clear(); month.value=''; selectedTitle=''; selectedGroup=''; selectedSubcategory=''; selectedWrapping='01'; wrapperColor='IV'; ribbonColor='IV'; backgroundColor='#F8F4EE'; $('message').value=''; $('giverName').value=''; $('recipientName').value=''; $('recipientLinkFeedback').textContent=''; $('selectedBirthMonth').textContent='選択した誕生月：未選択';
   document.querySelectorAll('[data-group]').forEach(b=>b.classList.remove('selected'));
   document.querySelectorAll('[data-title]').forEach(b=>b.classList.toggle('selected',b.dataset.title===''));
-  updateWrappingPreview(); $('backgroundCustomColor').value=backgroundColor;
+  updateWrappingPreview(); const backgroundPicker = $('backgroundCustomColor'); if (backgroundPicker) backgroundPicker.value=backgroundColor;
   document.querySelectorAll('#wrapperColors .color-swatch').forEach(b=>b.classList.toggle('selected', b.getAttribute('aria-label') === 'アイボリー'));
   document.querySelectorAll('#ribbonColors .color-swatch').forEach(b=>b.classList.toggle('selected', b.getAttribute('aria-label') === 'アイボリー'));
   document.querySelectorAll('#backgroundColors .color-swatch').forEach(b=>b.classList.toggle('selected', b.getAttribute('aria-label') === 'アイボリー'));
